@@ -10,6 +10,8 @@
 - 3 个热门或值得关注的 GitHub AI 项目。
 - 对每条内容做简短解释：它是什么、为什么值得关注、可以从中学到什么。
 
+项目也应该适合作为可复用模板：其他人 fork 仓库后，只需要配置自己的 API keys、邮件 token 和收件信息，就可以部署到 Vercel，得到一套属于自己的 AI notification 服务。
+
 ## MVP 范围
 
 第一版 MVP 实现完整的邮件推送链路：
@@ -78,7 +80,14 @@ src/server/templates
 
 ### Config
 
-集中读取和校验环境变量。
+集中读取和校验所有环境变量。任何 API key、邮件 token、cron secret、收件人配置，都必须通过 `src/server/config` 读取，业务代码不能直接散落访问 `process.env`。
+
+Config 层需要提供：
+
+- 类型安全的 `env` 对象，供其他模块读取配置。
+- 启动时校验，缺少必要配置时直接失败并给出清晰错误。
+- `.env.example`，列出所有需要用户自己填写的变量。
+- 部署文档，说明每个变量在 Vercel Project Settings 中如何配置。
 
 MVP 需要的环境变量：
 
@@ -95,6 +104,8 @@ LLM_PROVIDER
 `GITHUB_TOKEN` 是可选项，但推荐配置，避免 GitHub 匿名 API 的低频率限制。
 
 `LLM_PROVIDER` 默认值为 `anthropic`。
+
+Slack 和 WeChat 的真实 token 不进入 MVP 必填项。后续实现对应 notifier 时，再通过 config 层新增可选配置，例如 `SLACK_WEBHOOK_URL` 或选定 WeChat provider 所需的 token。
 
 ### Digest Workflow
 
@@ -187,7 +198,7 @@ Network clients 需要可注入或被 wrapper 包起来，这样 tests 可以使
 
 ### Milestone 1: Project Foundation
 
-创建 Next.js TypeScript 项目、lint/test tooling、environment schema 和 Vercel cron route。
+创建 Next.js TypeScript 项目、lint/test tooling、environment schema、`.env.example`、`.gitignore` 和 Vercel cron route。
 
 ### Milestone 2: Data Collection
 
@@ -203,7 +214,7 @@ Network clients 需要可注入或被 wrapper 包起来，这样 tests 可以使
 
 ### Milestone 5: Deployment Readiness
 
-补充 deployment docs、sample environment variables、manual trigger instructions 和最终验证。
+补充 deployment docs、Vercel environment variables 配置说明、fork 后部署说明、manual trigger instructions 和最终验证。
 
 ## 后续扩展点
 
