@@ -1,54 +1,54 @@
-# AI Daily Digest Design
+# AI 日报设计
 
-## Goal
+## 目标
 
-Build a TypeScript-based AI daily digest that runs on a Vercel Hobby account and sends a learning-focused email every day around 09:00 Asia/Shanghai time.
+构建一个基于 TypeScript 的 AI 日报系统，可以部署在 Vercel Hobby 免费账户上，并在每天 Asia/Shanghai 时间 09:00 左右发送一封偏学习导向的邮件。
 
-The digest helps the user keep up with AI by combining:
+日报的核心目标是帮助用户持续关注和学习 AI 动态，内容包括：
 
-- 3 recent AI news/articles.
-- 3 trending or notable GitHub AI projects.
-- Short explanations of what each item is, why it matters, and what can be learned from it.
+- 3 条近期 AI 新闻/文章。
+- 3 个热门或值得关注的 GitHub AI 项目。
+- 对每条内容做简短解释：它是什么、为什么值得关注、可以从中学到什么。
 
-## MVP Scope
+## MVP 范围
 
-The first MVP implements the complete email delivery path:
+第一版 MVP 实现完整的邮件推送链路：
 
-1. Vercel Cron triggers a daily API route.
-2. Source collectors fetch AI-related articles and GitHub repositories.
-3. A summarizer generates a concise learning-oriented digest using Claude by default.
-4. The digest is rendered into text and HTML email.
-5. Resend sends the email to the configured recipient.
+1. Vercel Cron 每天触发一个 API route。
+2. Source collectors 拉取 AI 相关文章和 GitHub 项目。
+3. Summarizer 默认使用 Claude 生成简洁、偏学习导向的日报内容。
+4. 将日报渲染成 text 和 HTML email。
+5. Resend 将邮件发送到配置的收件人。
 
-Slack and WeChat are intentionally not implemented in the MVP. The notification layer will include interfaces and placeholder classes so those channels can be added later without changing the digest workflow.
+Slack 和 WeChat 在 MVP 阶段不实现真实发送。Notification 层会保留接口和占位实现，方便后续扩展这两个渠道，而不需要改动 digest workflow 的主流程。
 
-## Non-Goals
+## 非目标
 
-- No web dashboard in the MVP.
-- No user account system.
-- No database or digest history storage.
-- No precise second-level delivery guarantee, because Vercel Hobby Cron can run with delay.
-- No real Slack or WeChat delivery in the MVP.
+- MVP 阶段不做 web dashboard。
+- 不做用户账号系统。
+- 不引入数据库，也不保存历史日报。
+- 不保证秒级准点送达，因为 Vercel Hobby Cron 可能存在延迟。
+- 不实现真实的 Slack 或 WeChat 推送。
 
-## Platform
+## 平台
 
-Use Next.js App Router deployed to Vercel.
+使用 Next.js App Router，并部署到 Vercel。
 
-Vercel Cron will call:
+Vercel Cron 调用：
 
 ```txt
 GET /api/cron/daily-digest
 ```
 
-The cron schedule will be:
+Cron schedule 配置为：
 
 ```txt
 0 1 * * *
 ```
 
-This is 01:00 UTC, which corresponds to 09:00 Asia/Shanghai.
+这是 UTC 01:00，对应 Asia/Shanghai 09:00。
 
-## Architecture
+## 架构
 
 ```txt
 Vercel Cron
@@ -61,9 +61,9 @@ Vercel Cron
   -> Resend email notifier
 ```
 
-The route handler stays thin. It validates the cron request, calls the workflow, and returns a compact JSON result.
+Route handler 保持轻量，只负责校验 cron 请求、调用 workflow，并返回简洁的 JSON 结果。
 
-Core code is organized under `src/server`:
+核心代码放在 `src/server` 下：
 
 ```txt
 src/server/config
@@ -74,13 +74,13 @@ src/server/notifications
 src/server/templates
 ```
 
-## Modules
+## 模块
 
 ### Config
 
-Reads and validates environment variables in one place.
+集中读取和校验环境变量。
 
-Expected MVP variables:
+MVP 需要的环境变量：
 
 ```txt
 ANTHROPIC_API_KEY
@@ -92,128 +92,128 @@ GITHUB_TOKEN
 LLM_PROVIDER
 ```
 
-`GITHUB_TOKEN` is optional but recommended to avoid low anonymous GitHub API limits.
+`GITHUB_TOKEN` 是可选项，但推荐配置，避免 GitHub 匿名 API 的低频率限制。
 
-`LLM_PROVIDER` defaults to `anthropic`.
+`LLM_PROVIDER` 默认值为 `anthropic`。
 
 ### Digest Workflow
 
-Coordinates the daily job:
+负责编排每日任务：
 
-1. Fetch article candidates.
-2. Fetch GitHub repository candidates.
-3. Normalize all source data into internal item types.
-4. Select the top 3 articles and top 3 repositories.
-5. Ask the configured LLM provider for explanations.
-6. Render the email.
-7. Send through configured notifiers.
+1. 拉取文章候选数据。
+2. 拉取 GitHub repository 候选数据。
+3. 将所有 source data 规范化为内部 item 类型。
+4. 选择 3 条文章和 3 个 repository。
+5. 调用配置的 LLM provider 生成解释。
+6. 渲染 email。
+7. 通过配置的 notifiers 发送。
 
-The workflow returns a structured result containing counts, selected item titles, and notification status.
+Workflow 返回结构化结果，包括候选数量、最终选中的 item 标题，以及 notification 状态。
 
 ### Sources
 
-Each source implements a small collector interface.
+每个 source 实现一个小的 collector interface。
 
-Initial collectors:
+初始 collectors：
 
-- GitHub Search API for AI-related repositories.
-- Hacker News Algolia API for AI-related articles.
-- DEV.to API for AI-tagged articles.
+- GitHub Search API：用于 AI 相关 repositories。
+- Hacker News Algolia API：用于 AI 相关文章。
+- DEV.to API：用于 AI tag 相关文章。
 
-Collectors should return normalized records and keep source-specific API response details private.
+Collectors 返回规范化 records，并把 source-specific API response 的细节封装在各自模块内部。
 
 ### LLM
 
-The LLM layer uses a provider interface so model vendors are replaceable.
+LLM 层使用 provider interface，让模型供应商可以替换。
 
-Initial providers:
+初始 providers：
 
-- `AnthropicProvider`: default production provider using Claude.
-- `MockProvider`: deterministic fallback for tests and local development.
+- `AnthropicProvider`：默认生产 provider，使用 Claude。
+- `MockProvider`：用于测试和本地开发的确定性 fallback。
 
-OpenAI, Gemini, DeepSeek, or other providers can be added later by implementing the same interface.
+未来可以通过实现同一个 interface 来加入 OpenAI、Gemini、DeepSeek 或其他 provider。
 
 ### Notifications
 
-The notification layer uses a common notifier interface.
+Notification 层使用统一的 notifier interface。
 
-Initial implementations:
+初始 implementations：
 
-- `ResendEmailNotifier`: real MVP delivery channel.
-- `SlackNotifier`: placeholder that reports unsupported.
-- `WeChatNotifier`: placeholder that reports unsupported.
+- `ResendEmailNotifier`：MVP 的真实发送渠道。
+- `SlackNotifier`：占位实现，返回 unsupported。
+- `WeChatNotifier`：占位实现，返回 unsupported。
 
-The digest workflow talks only to the notifier interface.
+Digest workflow 只依赖 notifier interface，不直接依赖具体渠道。
 
 ### Templates
 
-Email templates generate both HTML and plain text.
+Email templates 同时生成 HTML 和 plain text。
 
-The MVP template should be readable in ordinary email clients and emphasize:
+MVP template 需要在普通邮件客户端中保持可读，并突出：
 
-- Item title and source.
-- One-sentence summary.
-- "What it does" for repositories.
-- "How it roughly works" for repositories when enough information is available.
-- "Why it matters" for all items.
-- Original link.
+- Item title 和 source。
+- 一句话 summary。
+- 对 repository 解释 "What it does"。
+- 当信息足够时，对 repository 解释 "How it roughly works"。
+- 对所有 item 解释 "Why it matters"。
+- 原始链接。
 
-## Error Handling
+## 错误处理
 
-The daily job should fail loudly for configuration errors, because a misconfigured deployment should not silently skip delivery.
+配置错误应该直接失败，因为错误配置的部署不应该静默跳过发送。
 
-Source failures should be isolated where reasonable:
+Source 失败需要在合理范围内隔离：
 
-- If one article source fails, continue with the other article sources.
-- If GitHub fails, still send an article-only digest only when there is enough useful content.
-- If too little content is collected, return a failed job result and do not send a low-quality email.
+- 如果某一个 article source 失败，继续使用其他 article sources。
+- 如果 GitHub 失败，只有在文章内容足够有价值时，才发送 article-only digest。
+- 如果收集到的内容太少，返回 failed job result，不发送低质量邮件。
 
-Notification failures should be reported in the route response and logs.
+Notification 失败需要在 route response 和 logs 中体现。
 
-## Testing Strategy
+## 测试策略
 
-MVP tests should focus on behavior that can break silently:
+MVP tests 聚焦那些容易静默出错的行为：
 
-- Config validation.
-- Source normalization.
-- Digest item selection.
-- Mock LLM summary generation.
-- Email template rendering.
-- Workflow behavior when one source fails.
+- Config validation。
+- Source normalization。
+- Digest item selection。
+- Mock LLM summary generation。
+- Email template rendering。
+- 某个 source 失败时的 workflow 行为。
 
-Network clients should be injected or wrapped so tests can use fixtures instead of live APIs.
+Network clients 需要可注入或被 wrapper 包起来，这样 tests 可以使用 fixtures，而不是依赖 live APIs。
 
-## Milestones
+## 里程碑
 
 ### Milestone 1: Project Foundation
 
-Create the Next.js TypeScript project, lint/test tooling, environment schema, and Vercel cron route.
+创建 Next.js TypeScript 项目、lint/test tooling、environment schema 和 Vercel cron route。
 
 ### Milestone 2: Data Collection
 
-Implement GitHub, Hacker News, and DEV.to collectors with normalized internal types and tests.
+实现 GitHub、Hacker News、DEV.to collectors，并提供规范化内部类型和 tests。
 
 ### Milestone 3: Digest Generation
 
-Implement item selection, Claude summarization, mock summarization, and email rendering.
+实现 item selection、Claude summarization、mock summarization 和 email rendering。
 
 ### Milestone 4: Email Delivery
 
-Implement Resend delivery, cron authorization, and end-to-end dry-run behavior.
+实现 Resend delivery、cron authorization 和 end-to-end dry-run 行为。
 
 ### Milestone 5: Deployment Readiness
 
-Add deployment docs, sample environment variables, manual trigger instructions, and final verification.
+补充 deployment docs、sample environment variables、manual trigger instructions 和最终验证。
 
-## Open Extension Points
+## 后续扩展点
 
-Future iterations can add:
+后续迭代可以加入：
 
-- Slack webhook delivery.
-- WeChat delivery through a selected provider.
-- Digest archive pages.
-- Topic preferences.
-- Per-source scoring and deduplication.
-- RSS source configuration.
-- Database-backed run history.
-- Multiple recipients.
+- Slack webhook delivery。
+- 通过选定 provider 实现 WeChat delivery。
+- Digest archive pages。
+- Topic preferences。
+- Per-source scoring 和 deduplication。
+- RSS source configuration。
+- Database-backed run history。
+- Multiple recipients。
