@@ -1,18 +1,18 @@
-# AI Daily Digest MVP Implementation Plan
+# AI 日报 MVP 实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **给执行 agent 的要求：** 实施本计划时，优先使用 `superpowers:executing-plans` 按任务顺序推进。每个任务完成后运行对应验证命令，并使用清晰的 conventional commit，例如 `chore:`、`feat:`、`fix:`、`docs:`。
 
-**Goal:** Build the first deployable MVP of a reusable TypeScript AI daily digest that runs on Vercel Cron and sends a learning-focused email through Resend.
+**目标：** 实现第一版可部署的 AI 日报 MVP：每天由 Vercel Cron 触发，聚合 AI 文章和 GitHub 项目，用 Claude 生成学习导向摘要，并通过 Resend 发送邮件。
 
-**Architecture:** Use a thin Next.js App Router cron route and keep all business logic under `src/server`. All secrets and user-specific settings flow through `src/server/config`, so another user can fork the repository, fill their own Vercel environment variables, and deploy their own AI notification service.
+**架构：** 使用 Next.js App Router 提供一个轻量 cron route，业务逻辑集中在 `src/server`。所有 API key、邮件 token、cron secret、收件人等用户私有配置都必须通过 `src/server/config` 统一读取和校验，方便其他人 fork 后只配置自己的环境变量即可部署。
 
-**Tech Stack:** Next.js App Router, TypeScript, Vitest, Zod, Resend, Anthropic SDK, Vercel Cron.
+**技术栈：** Next.js App Router、TypeScript、Vitest、Zod、Resend、Anthropic SDK、Vercel Cron。
 
 ---
 
-## File Structure
+## 文件结构
 
-Create this project structure:
+MVP 需要逐步创建这些文件：
 
 ```txt
 app/api/cron/daily-digest/route.ts
@@ -40,38 +40,38 @@ README.md
 vercel.json
 ```
 
-Responsibilities:
+职责边界：
 
-- `app/api/cron/daily-digest/route.ts`: authorize the cron call and invoke the workflow.
-- `src/server/config/env.ts`: the only module that reads `process.env`.
-- `src/server/sources/*`: fetch and normalize external source data.
-- `src/server/digest/*`: select items and orchestrate the daily workflow.
-- `src/server/llm/*`: summarize selected content using a pluggable provider.
-- `src/server/notifications/*`: send rendered digest through pluggable channels.
-- `src/server/templates/*`: render text and HTML email content.
+- `app/api/cron/daily-digest/route.ts`：校验 cron 请求并调用 workflow。
+- `src/server/config/env.ts`：唯一允许读取 `process.env` 的模块。
+- `src/server/sources/*`：负责请求外部数据源并规范化数据。
+- `src/server/digest/*`：负责 item selection 和每日任务编排。
+- `src/server/llm/*`：负责 LLM provider 抽象和摘要生成。
+- `src/server/notifications/*`：负责通知渠道抽象和邮件发送。
+- `src/server/templates/*`：负责生成 HTML 和 plain text 邮件内容。
 
 ---
 
-## Task 1: Project Foundation
+## Task 1: 项目基础骨架
 
-**Files:**
-- Create: `package.json`
-- Create: `tsconfig.json`
-- Create: `next.config.ts`
-- Create: `vitest.config.ts`
-- Create: `app/api/cron/daily-digest/route.ts`
-- Create: `vercel.json`
-- Modify: `.gitignore`
+**目标：** 创建 Next.js + TypeScript + Vitest 项目骨架，并配置 Vercel Cron route。
 
-- [ ] **Step 1: Create the Next.js TypeScript project files**
+**文件：**
 
-Create `package.json`:
+- 新建：`package.json`
+- 新建：`tsconfig.json`
+- 新建：`next.config.ts`
+- 新建：`vitest.config.ts`
+- 新建：`app/api/cron/daily-digest/route.ts`
+- 新建：`vercel.json`
+- 修改：`.gitignore`
+
+### 步骤
+
+1. 创建 `package.json`，包含这些 scripts：
 
 ```json
 {
-  "name": "ai-notification",
-  "version": "0.1.0",
-  "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -79,79 +79,20 @@ Create `package.json`:
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^0.39.0",
-    "next": "^15.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "resend": "^4.0.0",
-    "zod": "^3.24.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "typescript": "^5.7.0",
-    "vitest": "^2.1.0"
   }
 }
 ```
 
-Create `tsconfig.json`:
+依赖选择：
 
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "es2022"],
-    "allowJs": false,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "incremental": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./*"]
-    }
-  },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
-}
-```
+- dependencies：`next`、`react`、`react-dom`、`zod`、`resend`、`@anthropic-ai/sdk`
+- devDependencies：`typescript`、`vitest`、`@types/node`、`@types/react`、`@types/react-dom`
 
-Create `next.config.ts`:
+2. 创建严格模式 `tsconfig.json`，配置 `@/*` 指向仓库根目录。
 
-```ts
-import type { NextConfig } from "next";
+3. 创建 `next.config.ts` 和 `vitest.config.ts`。
 
-const nextConfig: NextConfig = {};
-
-export default nextConfig;
-```
-
-Create `vitest.config.ts`:
-
-```ts
-import { defineConfig } from "vitest/config";
-
-export default defineConfig({
-  test: {
-    environment: "node",
-    include: ["test/**/*.test.ts"],
-  },
-});
-```
-
-- [ ] **Step 2: Add a temporary cron route**
-
-Create `app/api/cron/daily-digest/route.ts`:
+4. 创建临时 route：
 
 ```ts
 import { NextResponse } from "next/server";
@@ -164,9 +105,7 @@ export async function GET() {
 }
 ```
 
-- [ ] **Step 3: Add Vercel Cron config**
-
-Create `vercel.json`:
+5. 创建 `vercel.json`：
 
 ```json
 {
@@ -179,9 +118,7 @@ Create `vercel.json`:
 }
 ```
 
-- [ ] **Step 4: Update `.gitignore`**
-
-Ensure `.gitignore` contains:
+6. 确保 `.gitignore` 至少包含：
 
 ```txt
 .DS_Store
@@ -195,28 +132,20 @@ coverage
 .env.*.local
 ```
 
-- [ ] **Step 5: Install dependencies**
-
-Run:
+7. 安装依赖：
 
 ```bash
 npm install
 ```
 
-Expected: `package-lock.json` is created and dependencies install successfully.
-
-- [ ] **Step 6: Verify foundation**
-
-Run:
+8. 验证：
 
 ```bash
 npm run test
 npm run build
 ```
 
-Expected: tests pass with no test files or zero failures, and Next.js build succeeds.
-
-- [ ] **Step 7: Commit**
+9. 提交：
 
 ```bash
 git add package.json package-lock.json tsconfig.json next.config.ts vitest.config.ts app/api/cron/daily-digest/route.ts vercel.json .gitignore
@@ -225,111 +154,45 @@ git commit -m "chore: scaffold nextjs project"
 
 ---
 
-## Task 2: Centralized Config
+## Task 2: 集中配置层
 
-**Files:**
-- Create: `src/server/config/env.ts`
-- Create: `.env.example`
-- Create: `test/config/env.test.ts`
+**目标：** 所有 secrets 和用户私有配置都集中在 `src/server/config/env.ts`，并提供 `.env.example`。
 
-- [ ] **Step 1: Write config tests**
+**文件：**
 
-Create `test/config/env.test.ts`:
+- 新建：`src/server/config/env.ts`
+- 新建：`.env.example`
+- 新建：`test/config/env.test.ts`
 
-```ts
-import { describe, expect, it } from "vitest";
-import { parseEnv } from "@/src/server/config/env";
+### 步骤
 
-describe("parseEnv", () => {
-  it("returns typed config with defaults", () => {
-    const env = parseEnv({
-      ANTHROPIC_API_KEY: "anthropic-key",
-      RESEND_API_KEY: "resend-key",
-      DIGEST_EMAIL_FROM: "AI Digest <digest@example.com>",
-      DIGEST_EMAIL_TO: "me@example.com",
-      CRON_SECRET: "secret",
-    });
+1. 先写 `parseEnv` 测试，覆盖：
 
-    expect(env.llmProvider).toBe("anthropic");
-    expect(env.githubToken).toBeUndefined();
-    expect(env.email.to).toBe("me@example.com");
-  });
+- 必填配置齐全时返回类型化 config。
+- `LLM_PROVIDER` 默认是 `anthropic`。
+- `GITHUB_TOKEN` 可选。
+- 缺少必填配置时抛出 `Invalid environment configuration`。
 
-  it("rejects missing required values", () => {
-    expect(() => parseEnv({})).toThrow("Invalid environment configuration");
-  });
-});
+2. 实现 `src/server/config/env.ts`：
+
+- 使用 `zod` 定义 env schema。
+- 导出 `parseEnv(rawEnv)`。
+- 导出 `env = parseEnv(process.env)`。
+- 只在这个文件中读取 `process.env`。
+
+MVP 环境变量：
+
+```txt
+ANTHROPIC_API_KEY
+RESEND_API_KEY
+DIGEST_EMAIL_FROM
+DIGEST_EMAIL_TO
+CRON_SECRET
+GITHUB_TOKEN
+LLM_PROVIDER
 ```
 
-- [ ] **Step 2: Run failing test**
-
-Run:
-
-```bash
-npm run test -- test/config/env.test.ts
-```
-
-Expected: FAIL because `src/server/config/env.ts` does not exist yet.
-
-- [ ] **Step 3: Implement config parser**
-
-Create `src/server/config/env.ts`:
-
-```ts
-import { z } from "zod";
-
-const envSchema = z.object({
-  ANTHROPIC_API_KEY: z.string().min(1),
-  RESEND_API_KEY: z.string().min(1),
-  DIGEST_EMAIL_FROM: z.string().min(1),
-  DIGEST_EMAIL_TO: z.string().email(),
-  CRON_SECRET: z.string().min(1),
-  GITHUB_TOKEN: z.string().min(1).optional(),
-  LLM_PROVIDER: z.enum(["anthropic", "mock"]).default("anthropic"),
-});
-
-export type Env = {
-  anthropicApiKey: string;
-  resendApiKey: string;
-  cronSecret: string;
-  githubToken?: string;
-  llmProvider: "anthropic" | "mock";
-  email: {
-    from: string;
-    to: string;
-  };
-};
-
-export function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
-  const result = envSchema.safeParse(rawEnv);
-
-  if (!result.success) {
-    throw new Error(
-      `Invalid environment configuration: ${result.error.issues
-        .map((issue) => issue.path.join("."))
-        .join(", ")}`,
-    );
-  }
-
-  return {
-    anthropicApiKey: result.data.ANTHROPIC_API_KEY,
-    resendApiKey: result.data.RESEND_API_KEY,
-    cronSecret: result.data.CRON_SECRET,
-    githubToken: result.data.GITHUB_TOKEN,
-    llmProvider: result.data.LLM_PROVIDER,
-    email: {
-      from: result.data.DIGEST_EMAIL_FROM,
-      to: result.data.DIGEST_EMAIL_TO,
-    },
-  };
-}
-
-export const env = parseEnv(process.env);
-```
-
-- [ ] **Step 4: Add `.env.example`**
-
-Create `.env.example`:
+3. 创建 `.env.example`：
 
 ```txt
 ANTHROPIC_API_KEY=
@@ -341,17 +204,13 @@ GITHUB_TOKEN=
 LLM_PROVIDER=anthropic
 ```
 
-- [ ] **Step 5: Verify config**
-
-Run:
+4. 验证：
 
 ```bash
 npm run test -- test/config/env.test.ts
 ```
 
-Expected: PASS.
-
-- [ ] **Step 6: Commit**
+5. 提交：
 
 ```bash
 git add src/server/config/env.ts test/config/env.test.ts .env.example
@@ -360,58 +219,20 @@ git commit -m "feat: add centralized environment config"
 
 ---
 
-## Task 3: Shared Types and Item Selection
+## Task 3: 共享类型和内容选择
 
-**Files:**
-- Create: `src/server/sources/types.ts`
-- Create: `src/server/digest/types.ts`
-- Create: `src/server/digest/select-items.ts`
-- Create: `test/digest/select-items.test.ts`
+**目标：** 定义文章、GitHub 项目和 digest selection 的核心类型，并实现简单明确的排序选择逻辑。
 
-- [ ] **Step 1: Write item selection tests**
+**文件：**
 
-Create `test/digest/select-items.test.ts`:
+- 新建：`src/server/sources/types.ts`
+- 新建：`src/server/digest/types.ts`
+- 新建：`src/server/digest/select-items.ts`
+- 新建：`test/digest/select-items.test.ts`
 
-```ts
-import { describe, expect, it } from "vitest";
-import { selectDigestItems } from "@/src/server/digest/select-items";
-import type { ArticleCandidate, RepositoryCandidate } from "@/src/server/sources/types";
+### 步骤
 
-describe("selectDigestItems", () => {
-  it("selects top articles and repositories by score", () => {
-    const articles: ArticleCandidate[] = [
-      { kind: "article", id: "a1", title: "A1", url: "https://a1.com", source: "hn", publishedAt: "2026-05-16T00:00:00.000Z", score: 1 },
-      { kind: "article", id: "a2", title: "A2", url: "https://a2.com", source: "devto", publishedAt: "2026-05-16T00:00:00.000Z", score: 10 },
-      { kind: "article", id: "a3", title: "A3", url: "https://a3.com", source: "hn", publishedAt: "2026-05-16T00:00:00.000Z", score: 5 },
-      { kind: "article", id: "a4", title: "A4", url: "https://a4.com", source: "devto", publishedAt: "2026-05-16T00:00:00.000Z", score: 3 },
-    ];
-
-    const repositories: RepositoryCandidate[] = [
-      { kind: "repository", id: "r1", name: "r1", fullName: "org/r1", url: "https://github.com/org/r1", description: "one", stars: 1, forks: 1, language: "TypeScript", updatedAt: "2026-05-16T00:00:00.000Z", score: 1 },
-      { kind: "repository", id: "r2", name: "r2", fullName: "org/r2", url: "https://github.com/org/r2", description: "two", stars: 99, forks: 10, language: "Python", updatedAt: "2026-05-16T00:00:00.000Z", score: 99 },
-    ];
-
-    const result = selectDigestItems({ articles, repositories });
-
-    expect(result.articles.map((item) => item.id)).toEqual(["a2", "a3", "a4"]);
-    expect(result.repositories.map((item) => item.id)).toEqual(["r2", "r1"]);
-  });
-});
-```
-
-- [ ] **Step 2: Run failing test**
-
-Run:
-
-```bash
-npm run test -- test/digest/select-items.test.ts
-```
-
-Expected: FAIL because the types and selector do not exist yet.
-
-- [ ] **Step 3: Add shared source types**
-
-Create `src/server/sources/types.ts`:
+1. 定义 `ArticleCandidate`：
 
 ```ts
 export type ArticleCandidate = {
@@ -423,7 +244,11 @@ export type ArticleCandidate = {
   publishedAt: string;
   score: number;
 };
+```
 
+2. 定义 `RepositoryCandidate`：
+
+```ts
 export type RepositoryCandidate = {
   kind: "repository";
   id: string;
@@ -439,53 +264,28 @@ export type RepositoryCandidate = {
 };
 ```
 
-- [ ] **Step 4: Add digest types and selection**
-
-Create `src/server/digest/types.ts`:
+3. 定义 `SelectedDigestItems`：
 
 ```ts
-import type { ArticleCandidate, RepositoryCandidate } from "@/src/server/sources/types";
-
 export type SelectedDigestItems = {
   articles: ArticleCandidate[];
   repositories: RepositoryCandidate[];
 };
 ```
 
-Create `src/server/digest/select-items.ts`:
+4. 实现 `selectDigestItems(input)`：
 
-```ts
-import type { SelectedDigestItems } from "@/src/server/digest/types";
-import type { ArticleCandidate, RepositoryCandidate } from "@/src/server/sources/types";
+- articles 按 `score` 降序取前 3。
+- repositories 按 `score` 降序取前 3。
+- 不修改输入数组。
 
-type SelectDigestItemsInput = {
-  articles: ArticleCandidate[];
-  repositories: RepositoryCandidate[];
-};
-
-function byScoreDesc<T extends { score: number }>(items: T[]): T[] {
-  return [...items].sort((a, b) => b.score - a.score);
-}
-
-export function selectDigestItems(input: SelectDigestItemsInput): SelectedDigestItems {
-  return {
-    articles: byScoreDesc(input.articles).slice(0, 3),
-    repositories: byScoreDesc(input.repositories).slice(0, 3),
-  };
-}
-```
-
-- [ ] **Step 5: Verify selector**
-
-Run:
+5. 验证：
 
 ```bash
 npm run test -- test/digest/select-items.test.ts
 ```
 
-Expected: PASS.
-
-- [ ] **Step 6: Commit**
+6. 提交：
 
 ```bash
 git add src/server/sources/types.ts src/server/digest/types.ts src/server/digest/select-items.ts test/digest/select-items.test.ts
@@ -494,73 +294,66 @@ git commit -m "feat: add digest item selection"
 
 ---
 
-## Task 4: Source Collectors
+## Task 4: 数据源 collectors
 
-**Files:**
-- Create: `src/server/utils/http.ts`
-- Create: `src/server/utils/date.ts`
-- Create: `src/server/sources/github.ts`
-- Create: `src/server/sources/hacker-news.ts`
-- Create: `src/server/sources/dev-to.ts`
-- Create: `test/sources/*.test.ts`
+**目标：** 实现 GitHub、Hacker News、DEV.to 三个 source collectors，并用注入的 fetch client 做测试。
 
-- [ ] **Step 1: Add tiny HTTP and date utilities**
+**文件：**
 
-Create `src/server/utils/http.ts`:
+- 新建：`src/server/utils/http.ts`
+- 新建：`src/server/utils/date.ts`
+- 新建：`src/server/sources/github.ts`
+- 新建：`src/server/sources/hacker-news.ts`
+- 新建：`src/server/sources/dev-to.ts`
+- 新建：`test/sources/*.test.ts`
+
+### 步骤
+
+1. 创建 `fetchJson`：
 
 ```ts
 export type FetchJson = <T>(url: string, init?: RequestInit) => Promise<T>;
-
-export const fetchJson: FetchJson = async <T>(url: string, init?: RequestInit) => {
-  const response = await fetch(url, init);
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status} ${response.statusText}`);
-  }
-
-  return response.json() as Promise<T>;
-};
 ```
 
-Create `src/server/utils/date.ts`:
+实现要求：
 
-```ts
-export function daysAgoIso(days: number, now = new Date()): string {
-  const date = new Date(now);
-  date.setUTCDate(date.getUTCDate() - days);
-  return date.toISOString();
-}
-```
+- `response.ok === false` 时抛出包含 status 的错误。
+- 返回 typed JSON。
 
-- [ ] **Step 2: Implement collectors with injected fetch**
+2. 创建 `daysAgoIso(days, now)`，用于构造最近时间窗口。
 
-Implement:
+3. 实现 `getGithubRepositories({ fetchJson, githubToken })`：
 
-- `getGithubRepositories({ fetchJson, githubToken })`
-- `getHackerNewsArticles({ fetchJson })`
-- `getDevToArticles({ fetchJson })`
+- 使用 GitHub Search API。
+- 查询 AI 相关 repository。
+- 可选传入 `Authorization: Bearer <GITHUB_TOKEN>`。
+- 规范化为 `RepositoryCandidate[]`。
 
-Each collector should:
+4. 实现 `getHackerNewsArticles({ fetchJson })`：
 
-- Build its source URL internally.
-- Normalize raw API responses into `ArticleCandidate[]` or `RepositoryCandidate[]`.
-- Assign a numeric `score`.
-- Return an empty array when the source returns no items.
-- Throw only for real request failures.
+- 使用 Hacker News Algolia API。
+- 查询 AI 相关文章。
+- 规范化为 `ArticleCandidate[]`。
 
-- [ ] **Step 3: Add collector tests**
+5. 实现 `getDevToArticles({ fetchJson })`：
 
-Each test should pass fixture JSON through an injected fake `fetchJson` and assert normalized output. Do not call live APIs in tests.
+- 使用 DEV.to API。
+- 查询 AI tag 文章。
+- 规范化为 `ArticleCandidate[]`。
 
-Run:
+6. 测试要求：
+
+- 每个 collector 都使用 fake `fetchJson` 和 fixture 数据。
+- 不访问真实网络。
+- 校验 URL、headers、规范化结果和 score。
+
+7. 验证：
 
 ```bash
 npm run test -- test/sources
 ```
 
-Expected: PASS.
-
-- [ ] **Step 4: Commit**
+8. 提交：
 
 ```bash
 git add src/server/utils src/server/sources test/sources
@@ -569,70 +362,48 @@ git commit -m "feat: add ai content source collectors"
 
 ---
 
-## Task 5: LLM Providers
+## Task 5: LLM providers
 
-**Files:**
-- Create: `src/server/llm/types.ts`
-- Create: `src/server/llm/mock-provider.ts`
-- Create: `src/server/llm/anthropic-provider.ts`
-- Create: `src/server/llm/create-provider.ts`
-- Create: `test/llm/mock-provider.test.ts`
+**目标：** 抽象 LLM provider，默认支持 Claude，并提供 mock provider 用于测试和本地 dry run。
 
-- [ ] **Step 1: Define provider interface**
+**文件：**
 
-Create `src/server/llm/types.ts`:
+- 新建：`src/server/llm/types.ts`
+- 新建：`src/server/llm/mock-provider.ts`
+- 新建：`src/server/llm/anthropic-provider.ts`
+- 新建：`src/server/llm/create-provider.ts`
+- 新建：`test/llm/mock-provider.test.ts`
 
-```ts
-import type { SelectedDigestItems } from "@/src/server/digest/types";
+### 步骤
 
-export type DigestSummaryItem = {
-  title: string;
-  url: string;
-  source: string;
-  summary: string;
-  whyItMatters: string;
-  howItWorks?: string;
-};
+1. 定义 `DigestSummaryItem`、`DailyDigestSummary`、`LlmProvider`。
 
-export type DailyDigestSummary = {
-  title: string;
-  date: string;
-  articles: DigestSummaryItem[];
-  repositories: DigestSummaryItem[];
-};
+2. 实现 `MockProvider`：
 
-export interface LlmProvider {
-  summarizeDailyDigest(items: SelectedDigestItems): Promise<DailyDigestSummary>;
-}
-```
+- 根据 selected items 返回确定性摘要。
+- 不访问网络。
+- 适合测试和本地 dry run。
 
-- [ ] **Step 2: Implement and test `MockProvider`**
+3. 实现 `AnthropicProvider`：
 
-`MockProvider` should produce deterministic summaries from selected items. This keeps local tests and dry runs useful without spending LLM tokens.
+- 接收 `apiKey`。
+- 将 selected items 组织成一个简洁 prompt。
+- 要求 Claude 返回 JSON。
+- 解析 JSON 为 `DailyDigestSummary`。
+- 模型返回非法 JSON 时抛出清晰错误。
 
-Run:
+4. 实现 `createProvider(env)`：
+
+- `LLM_PROVIDER=mock` 返回 `MockProvider`。
+- `LLM_PROVIDER=anthropic` 返回 `AnthropicProvider`。
+
+5. 验证：
 
 ```bash
-npm run test -- test/llm/mock-provider.test.ts
+npm run test -- test/llm
 ```
 
-Expected: PASS.
-
-- [ ] **Step 3: Implement `AnthropicProvider`**
-
-`AnthropicProvider` should:
-
-- Accept `apiKey`.
-- Build one concise prompt from selected items.
-- Ask Claude for JSON.
-- Parse JSON into `DailyDigestSummary`.
-- Throw a clear error if the model returns invalid JSON.
-
-- [ ] **Step 4: Implement provider factory**
-
-`create-provider.ts` should return `MockProvider` when `LLM_PROVIDER=mock`, otherwise `AnthropicProvider`.
-
-- [ ] **Step 5: Commit**
+6. 提交：
 
 ```bash
 git add src/server/llm test/llm
@@ -641,19 +412,22 @@ git commit -m "feat: add llm summarization providers"
 
 ---
 
-## Task 6: Email Template and Notifiers
+## Task 6: 邮件模板和通知渠道
 
-**Files:**
-- Create: `src/server/templates/daily-digest-email.ts`
-- Create: `src/server/notifications/types.ts`
-- Create: `src/server/notifications/resend-email-notifier.ts`
-- Create: `src/server/notifications/unsupported-notifier.ts`
-- Create: `test/templates/daily-digest-email.test.ts`
-- Create: `test/notifications/unsupported-notifier.test.ts`
+**目标：** 生成 HTML/plain text 邮件，并实现 Resend email notifier 与 Slack/WeChat unsupported notifier。
 
-- [ ] **Step 1: Render HTML and text email**
+**文件：**
 
-`renderDailyDigestEmail(summary)` should return:
+- 新建：`src/server/templates/daily-digest-email.ts`
+- 新建：`src/server/notifications/types.ts`
+- 新建：`src/server/notifications/resend-email-notifier.ts`
+- 新建：`src/server/notifications/unsupported-notifier.ts`
+- 新建：`test/templates/daily-digest-email.test.ts`
+- 新建：`test/notifications/unsupported-notifier.test.ts`
+
+### 步骤
+
+1. 实现 `renderDailyDigestEmail(summary)`，返回：
 
 ```ts
 {
@@ -663,57 +437,43 @@ git commit -m "feat: add llm summarization providers"
 }
 ```
 
-The subject format should be:
+Subject 格式：
 
 ```txt
 AI Daily Digest - YYYY-MM-DD
 ```
 
-- [ ] **Step 2: Add template tests**
+2. 模板内容要包含：
 
-Test that the rendered email includes:
+- digest title。
+- article titles 和 links。
+- repository titles 和 links。
+- `Why it matters`。
+- plain text fallback。
 
-- Digest title.
-- Article titles and links.
-- Repository titles and links.
-- `Why it matters`.
-- Plain text fallback.
-
-- [ ] **Step 3: Add notifier interface**
-
-Create a `Notifier` interface with:
+3. 定义 `Notifier` interface：
 
 ```ts
 send(message: NotificationMessage): Promise<NotificationResult>;
 ```
 
-- [ ] **Step 4: Implement Resend and unsupported notifiers**
+4. 实现 `ResendEmailNotifier`：
 
-`ResendEmailNotifier` sends real email through Resend.
+- 使用 `resend` SDK。
+- 从 config 传入 `apiKey`、`from`、`to`。
 
-`UnsupportedNotifier` returns:
+5. 实现 `UnsupportedNotifier`：
 
-```ts
-{ channel: "slack", status: "unsupported" }
-```
+- `channel` 可为 `slack` 或 `wechat`。
+- 返回 `status: "unsupported"`。
 
-or:
-
-```ts
-{ channel: "wechat", status: "unsupported" }
-```
-
-- [ ] **Step 5: Verify**
-
-Run:
+6. 验证：
 
 ```bash
 npm run test -- test/templates test/notifications
 ```
 
-Expected: PASS.
-
-- [ ] **Step 6: Commit**
+7. 提交：
 
 ```bash
 git add src/server/templates src/server/notifications test/templates test/notifications
@@ -722,23 +482,18 @@ git commit -m "feat: add email rendering and notifiers"
 
 ---
 
-## Task 7: Daily Digest Workflow
+## Task 7: 每日 digest workflow
 
-**Files:**
-- Create: `src/server/digest/run-daily-digest.ts`
-- Create: `test/digest/run-daily-digest.test.ts`
+**目标：** 将 collectors、selector、LLM provider、email renderer、notifiers 串成完整 workflow。
 
-- [ ] **Step 1: Write workflow tests**
+**文件：**
 
-Tests should cover:
+- 新建：`src/server/digest/run-daily-digest.ts`
+- 新建：`test/digest/run-daily-digest.test.ts`
 
-- Happy path sends one email notification.
-- One article source failure still allows a digest when enough content remains.
-- Too little content returns a failed result and does not send email.
+### 步骤
 
-- [ ] **Step 2: Implement workflow**
-
-`runDailyDigest` should accept dependencies:
+1. `runDailyDigest` 接收依赖注入：
 
 ```ts
 {
@@ -749,7 +504,7 @@ Tests should cover:
 }
 ```
 
-It should return:
+2. 返回结构：
 
 ```ts
 {
@@ -761,17 +516,20 @@ It should return:
 }
 ```
 
-- [ ] **Step 3: Verify workflow**
+3. 行为要求：
 
-Run:
+- Happy path：发送一封邮件通知。
+- 某一个 article source 失败时，只要剩余内容足够，继续生成日报。
+- 内容太少时返回失败，不发送低质量邮件。
+- config 错误不在 workflow 内吞掉。
+
+4. 验证：
 
 ```bash
 npm run test -- test/digest/run-daily-digest.test.ts
 ```
 
-Expected: PASS.
-
-- [ ] **Step 4: Commit**
+5. 提交：
 
 ```bash
 git add src/server/digest/run-daily-digest.ts test/digest/run-daily-digest.test.ts
@@ -780,48 +538,49 @@ git commit -m "feat: add daily digest workflow"
 
 ---
 
-## Task 8: Cron Route Integration
+## Task 8: Cron route 集成
 
-**Files:**
-- Modify: `app/api/cron/daily-digest/route.ts`
-- Create: `test/api/daily-digest-route.test.ts`
+**目标：** 用真实依赖替换临时 route，让 Vercel Cron 可以触发完整日报流程。
 
-- [ ] **Step 1: Add cron authorization**
+**文件：**
 
-The route should require:
+- 修改：`app/api/cron/daily-digest/route.ts`
+- 新建：`test/api/daily-digest-route.test.ts`
+
+### 步骤
+
+1. 添加 cron 鉴权：
 
 ```txt
 Authorization: Bearer <CRON_SECRET>
 ```
 
-Return `401` when the header is missing or invalid.
+Header 缺失或错误时返回 `401`。
 
-- [ ] **Step 2: Wire production dependencies**
+2. 组装生产依赖：
 
-The route should build:
+- GitHub collector。
+- Hacker News collector。
+- DEV.to collector。
+- LLM provider from config。
+- `ResendEmailNotifier`。
 
-- Source collectors.
-- LLM provider from config.
-- `ResendEmailNotifier`.
+3. 调用 `runDailyDigest` 并返回 JSON 结果。
 
-Then call `runDailyDigest`.
+4. 测试要求：
 
-- [ ] **Step 3: Add route tests**
+- unauthorized 返回 `401`。
+- authorized 会调用 workflow。
+- 不访问真实 API。
 
-Test unauthorized and authorized behavior with dependency injection if needed. Avoid live API calls.
-
-- [ ] **Step 4: Verify**
-
-Run:
+5. 验证：
 
 ```bash
 npm run test -- test/api/daily-digest-route.test.ts
 npm run build
 ```
 
-Expected: PASS and build succeeds.
-
-- [ ] **Step 5: Commit**
+6. 提交：
 
 ```bash
 git add app/api/cron/daily-digest/route.ts test/api/daily-digest-route.test.ts
@@ -830,44 +589,41 @@ git commit -m "feat: wire daily digest cron route"
 
 ---
 
-## Task 9: Deployment Documentation
+## Task 9: 部署文档
 
-**Files:**
-- Create or modify: `README.md`
+**目标：** 写清楚别人 fork 后如何配置自己的 key 并部署到 Vercel。
 
-- [ ] **Step 1: Document fork-and-deploy flow**
+**文件：**
 
-README should explain:
+- 新建或修改：`README.md`
 
-- Fork the repo.
-- Create Resend API key.
-- Create Anthropic API key.
-- Optionally create GitHub token.
-- Import project into Vercel.
-- Configure environment variables from `.env.example`.
-- Deploy.
-- Manually test cron route with `Authorization: Bearer <CRON_SECRET>`.
+### 步骤
 
-- [ ] **Step 2: Document MVP limitations**
+1. README 需要覆盖 fork-and-deploy 流程：
 
-README should state:
+- Fork repo。
+- 创建 Resend API key。
+- 创建 Anthropic API key。
+- 可选创建 GitHub token。
+- 在 Vercel 导入项目。
+- 根据 `.env.example` 配置 Vercel Environment Variables。
+- Deploy。
+- 用 `Authorization: Bearer <CRON_SECRET>` 手动测试 cron route。
 
-- Vercel Hobby Cron may run with delay.
-- Slack and WeChat are architecture placeholders only.
-- No database or history in MVP.
+2. README 需要说明 MVP 限制：
 
-- [ ] **Step 3: Verify docs and project**
+- Vercel Hobby Cron 可能延迟。
+- Slack 和 WeChat 只是架构预留。
+- MVP 不包含数据库和历史日报。
 
-Run:
+3. 验证：
 
 ```bash
 npm run test
 npm run build
 ```
 
-Expected: PASS and build succeeds.
-
-- [ ] **Step 4: Commit**
+4. 提交：
 
 ```bash
 git add README.md .env.example
@@ -876,14 +632,17 @@ git commit -m "docs: add deployment guide"
 
 ---
 
-## Task 10: MVP Final Verification
+## Task 10: MVP 最终验证
 
-**Files:**
-- Modify only if verification finds a real issue.
+**目标：** 完整跑通本地检查，确认工作区干净，项目达到可部署状态。
 
-- [ ] **Step 1: Run full local checks**
+**文件：**
 
-Run:
+- 只在发现真实问题时修改对应文件。
+
+### 步骤
+
+1. 运行完整检查：
 
 ```bash
 npm run test
@@ -891,15 +650,15 @@ npm run build
 git status --short
 ```
 
-Expected:
+期望：
 
-- Tests pass.
-- Build succeeds.
-- Working tree is clean.
+- Tests pass。
+- Build succeeds。
+- Working tree clean。
 
-- [ ] **Step 2: Run a local dry run**
+2. 本地 dry run：
 
-Set local `.env.local` with:
+创建本地 `.env.local`，使用 mock LLM：
 
 ```txt
 LLM_PROVIDER=mock
@@ -910,35 +669,33 @@ DIGEST_EMAIL_TO="your-email@example.com"
 CRON_SECRET="local-secret"
 ```
 
-Start dev server:
+启动：
 
 ```bash
 npm run dev
 ```
 
-Call:
+调用：
 
 ```bash
 curl -H "Authorization: Bearer local-secret" http://localhost:3000/api/cron/daily-digest
 ```
 
-Expected: route returns JSON describing the digest run. For local no-send behavior, use mock or injected notifier if the implementation supports it.
+期望：route 返回描述 digest run 的 JSON。若本地不希望真实发送邮件，需要使用 mock provider 或实现中的 dry-run 行为。
 
-- [ ] **Step 3: Commit any verification fixes**
-
-If fixes were needed:
+3. 如果验证中发现问题，修复后提交：
 
 ```bash
 git add <changed-files>
 git commit -m "fix: stabilize mvp verification"
 ```
 
-If no fixes were needed, do not create an empty commit.
+如果没有修复，不创建空提交。
 
 ---
 
-## Self-Review
+## 自检
 
-- Spec coverage: The plan covers Next.js/Vercel Cron, centralized config, source collectors, Claude/mock LLM providers, Resend email, Slack/WeChat placeholders, email templates, tests, `.env.example`, and fork-and-deploy documentation.
-- Placeholder scan: The plan intentionally uses Slack/WeChat placeholder notifiers because that is an approved MVP requirement. No unresolved product requirements remain.
-- Type consistency: The planned core types are `ArticleCandidate`, `RepositoryCandidate`, `SelectedDigestItems`, `DailyDigestSummary`, `LlmProvider`, `Notifier`, `NotificationMessage`, and `NotificationResult`.
+- 规格覆盖：计划覆盖 Next.js/Vercel Cron、集中 config、source collectors、Claude/mock LLM providers、Resend email、Slack/WeChat 占位、email templates、tests、`.env.example` 和 fork 后部署文档。
+- 占位检查：Slack/WeChat 的 unsupported notifier 是已确认的 MVP 范围，不是未解决需求。
+- 类型一致性：核心类型固定为 `ArticleCandidate`、`RepositoryCandidate`、`SelectedDigestItems`、`DailyDigestSummary`、`LlmProvider`、`Notifier`、`NotificationMessage`、`NotificationResult`。
