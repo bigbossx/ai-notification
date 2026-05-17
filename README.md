@@ -1,0 +1,170 @@
+# AI Notification
+
+一个可 fork、可部署到 Vercel Hobby 免费账户的 AI 日报项目。
+
+项目每天通过 Vercel Cron 触发，聚合 AI 相关文章和 GitHub AI 项目，用 Claude 生成学习导向摘要，并通过 Resend 发送邮件。
+
+## 当前 MVP
+
+MVP 已实现：
+
+- 每天北京时间 09:00 左右触发的 Vercel Cron。
+- GitHub AI repository 数据源。
+- Hacker News AI 文章数据源。
+- DEV.to AI 文章数据源。
+- Claude/Anthropic LLM provider。
+- Mock LLM provider，方便本地测试。
+- Resend 邮件发送。
+- Slack 和 WeChat notifier 的架构预留。
+- 集中式环境变量配置。
+
+MVP 暂不包含：
+
+- Web dashboard。
+- 用户账号系统。
+- 数据库或历史日报归档。
+- 真实 Slack 推送。
+- 真实 WeChat 推送。
+- 秒级准点发送保证。Vercel Hobby Cron 可能会有延迟。
+
+## 技术栈
+
+- Next.js App Router
+- TypeScript
+- pnpm
+- Vitest
+- Zod
+- Anthropic SDK
+- Resend
+- Vercel Cron
+
+## Fork 后部署
+
+### 1. Fork 仓库
+
+Fork 本仓库到你的 GitHub 账号。
+
+### 2. 准备 API keys
+
+你需要准备：
+
+- `ANTHROPIC_API_KEY`：Anthropic API key，用于调用 Claude。
+- `RESEND_API_KEY`：Resend API key，用于发送邮件。
+- `DIGEST_EMAIL_FROM`：发件人，例如 `AI Digest <digest@your-domain.com>`。
+- `DIGEST_EMAIL_TO`：收件人邮箱。
+- `CRON_SECRET`：自定义长随机字符串，用于保护 cron route。
+
+推荐准备：
+
+- `GITHUB_TOKEN`：GitHub personal access token。没有也能运行，但匿名 GitHub API 限额较低。
+
+可选配置：
+
+- `LLM_PROVIDER`：`anthropic` 或 `mock`，生产环境默认使用 `anthropic`。
+- `ANTHROPIC_MODEL`：Claude model，默认 `claude-sonnet-4-20250514`。
+
+### 3. 在 Vercel 导入项目
+
+在 Vercel 中选择：
+
+```txt
+Add New Project -> Import Git Repository
+```
+
+导入你 fork 后的仓库。
+
+### 4. 配置 Vercel Environment Variables
+
+参考 `.env.example`，在 Vercel Project Settings 中配置：
+
+```txt
+ANTHROPIC_API_KEY=
+RESEND_API_KEY=
+DIGEST_EMAIL_FROM="AI Digest <digest@example.com>"
+DIGEST_EMAIL_TO="your-email@example.com"
+CRON_SECRET="replace-with-a-long-random-secret"
+GITHUB_TOKEN=
+LLM_PROVIDER=anthropic
+ANTHROPIC_MODEL=claude-sonnet-4-20250514
+```
+
+不要把真实 `.env` 或 `.env.local` 提交到 Git。
+
+### 5. 部署
+
+Vercel 会自动安装依赖并构建项目。
+
+Cron 配置在 `vercel.json`：
+
+```json
+{
+  "crons": [
+    {
+      "path": "/api/cron/daily-digest",
+      "schedule": "0 1 * * *"
+    }
+  ]
+}
+```
+
+`0 1 * * *` 是 UTC 01:00，对应北京时间 09:00。
+
+## 本地开发
+
+安装依赖：
+
+```bash
+pnpm install
+```
+
+创建 `.env.local`：
+
+```txt
+ANTHROPIC_API_KEY=local-placeholder
+RESEND_API_KEY=local-placeholder
+DIGEST_EMAIL_FROM="AI Digest <digest@example.com>"
+DIGEST_EMAIL_TO="your-email@example.com"
+CRON_SECRET="local-secret"
+GITHUB_TOKEN=
+LLM_PROVIDER=mock
+ANTHROPIC_MODEL=claude-sonnet-4-20250514
+```
+
+启动：
+
+```bash
+pnpm dev
+```
+
+手动触发：
+
+```bash
+curl -H "Authorization: Bearer local-secret" http://localhost:3000/api/cron/daily-digest
+```
+
+注意：当前 route 会使用真实 Resend notifier。即使 `LLM_PROVIDER=mock`，如果内容收集成功，仍可能尝试发送邮件。生产前请确认 `RESEND_API_KEY`、`DIGEST_EMAIL_FROM`、`DIGEST_EMAIL_TO` 配置正确。
+
+## 测试和构建
+
+```bash
+pnpm test
+pnpm build
+```
+
+## 配置原则
+
+所有 API key、token、secret、邮箱配置都必须通过 `src/server/config/env.ts` 统一读取。
+
+业务代码不要直接读取 `process.env`。这样可以让项目更适合作为模板：其他人 fork 后，只需要配置自己的环境变量即可部署出自己的 AI notification 服务。
+
+## 后续扩展
+
+后续可以继续加入：
+
+- Slack webhook 推送。
+- WeChat 推送 provider。
+- 日报历史页面。
+- 多收件人。
+- 主题偏好。
+- RSS 数据源。
+- 更精细的去重和排序策略。
