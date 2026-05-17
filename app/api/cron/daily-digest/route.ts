@@ -1,8 +1,3 @@
-import { NextResponse } from "next/server";
+import { dailyDigestRoute } from "@/src/server/api/daily-digest-route";
 
-export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    message: "daily digest route is ready",
-  });
-}
+export const GET = dailyDigestRoute;
