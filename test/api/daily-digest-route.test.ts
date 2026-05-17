@@ -63,4 +63,27 @@ describe("daily digest cron route", () => {
     expect(response.status).toBe(200);
     expect(runDailyDigest).toHaveBeenCalledWith(workflowInput);
   });
+
+  it("returns readable JSON when configuration is invalid", async () => {
+    const handler = createDailyDigestRoute({
+      getEnv: () => {
+        throw new Error("Invalid environment configuration: LLM_API_KEY");
+      },
+      runDailyDigest: vi.fn(),
+    });
+
+    const response = await handler(
+      new Request("https://example.com/api/cron/daily-digest", {
+        headers: {
+          Authorization: "Bearer secret",
+        },
+      }),
+    );
+
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      error: "Invalid environment configuration: LLM_API_KEY",
+    });
+    expect(response.status).toBe(500);
+  });
 });

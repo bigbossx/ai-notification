@@ -25,17 +25,30 @@ export function createDailyDigestRoute({
   createWorkflowInput = createProductionWorkflowInput,
 }: DailyDigestRouteDependencies) {
   return async function handleDailyDigest(request: Request) {
-    const env = getEnv();
-    const authorization = request.headers.get("authorization");
+    try {
+      const env = getEnv();
+      const authorization = request.headers.get("authorization");
 
-    if (authorization !== `Bearer ${env.cronSecret}`) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      if (authorization !== `Bearer ${env.cronSecret}`) {
+        return NextResponse.json(
+          { ok: false, error: "Unauthorized" },
+          { status: 401 },
+        );
+      }
+
+      const result = await runDailyDigest(createWorkflowInput(env));
+      const status = result.ok ? 200 : 500;
+
+      return NextResponse.json(result, { status });
+    } catch (error) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: error instanceof Error ? error.message : "Unknown cron error",
+        },
+        { status: 500 },
+      );
     }
-
-    const result = await runDailyDigest(createWorkflowInput(env));
-    const status = result.ok ? 200 : 500;
-
-    return NextResponse.json(result, { status });
   };
 }
 
