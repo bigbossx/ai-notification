@@ -13,6 +13,7 @@ describe("parseEnv", () => {
 
     expect(env.llmProvider).toBe("anthropic");
     expect(env.anthropicModel).toBe("claude-sonnet-4-20250514");
+    expect(env.dryRun).toBe(false);
     expect(env.githubToken).toBeUndefined();
     expect(env.email.to).toBe("me@example.com");
   });
@@ -26,10 +27,12 @@ describe("parseEnv", () => {
       CRON_SECRET: "secret",
       GITHUB_TOKEN: "github-token",
       LLM_PROVIDER: "mock",
+      DIGEST_DRY_RUN: "true",
     });
 
     expect(env.llmProvider).toBe("mock");
     expect(env.githubToken).toBe("github-token");
+    expect(env.dryRun).toBe(true);
   });
 
   it("rejects missing required values", () => {

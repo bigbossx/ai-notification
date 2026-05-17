@@ -6,6 +6,7 @@ import {
   type RunDailyDigestResult,
 } from "@/src/server/digest/run-daily-digest";
 import { createProvider } from "@/src/server/llm/create-provider";
+import { DryRunEmailNotifier } from "@/src/server/notifications/dry-run-email-notifier";
 import { ResendEmailNotifier } from "@/src/server/notifications/resend-email-notifier";
 import { getDevToArticles } from "@/src/server/sources/dev-to";
 import { getGithubRepositories } from "@/src/server/sources/github";
@@ -53,11 +54,13 @@ function createProductionWorkflowInput(env: Env): RunDailyDigestInput {
     ],
     llmProvider: createProvider(env),
     notifiers: [
-      new ResendEmailNotifier({
+      env.dryRun
+        ? new DryRunEmailNotifier()
+        : new ResendEmailNotifier({
         apiKey: env.resendApiKey,
         from: env.email.from,
         to: env.email.to,
-      }),
+          }),
     ],
   };
 }

@@ -62,6 +62,7 @@ Fork 本仓库到你的 GitHub 账号。
 
 - `LLM_PROVIDER`：`anthropic` 或 `mock`，生产环境默认使用 `anthropic`。
 - `ANTHROPIC_MODEL`：Claude model，默认 `claude-sonnet-4-20250514`。
+- `DIGEST_DRY_RUN`：`true` 时不真实发送邮件，只返回 dry-run notification。生产环境默认 `false`。
 
 ### 3. 在 Vercel 导入项目
 
@@ -86,6 +87,7 @@ CRON_SECRET="replace-with-a-long-random-secret"
 GITHUB_TOKEN=
 LLM_PROVIDER=anthropic
 ANTHROPIC_MODEL=claude-sonnet-4-20250514
+DIGEST_DRY_RUN=false
 ```
 
 不要把真实 `.env` 或 `.env.local` 提交到 Git。
@@ -128,6 +130,7 @@ CRON_SECRET="local-secret"
 GITHUB_TOKEN=
 LLM_PROVIDER=mock
 ANTHROPIC_MODEL=claude-sonnet-4-20250514
+DIGEST_DRY_RUN=true
 ```
 
 启动：
@@ -142,7 +145,7 @@ pnpm dev
 curl -H "Authorization: Bearer local-secret" http://localhost:3000/api/cron/daily-digest
 ```
 
-注意：当前 route 会使用真实 Resend notifier。即使 `LLM_PROVIDER=mock`，如果内容收集成功，仍可能尝试发送邮件。生产前请确认 `RESEND_API_KEY`、`DIGEST_EMAIL_FROM`、`DIGEST_EMAIL_TO` 配置正确。
+本地建议设置 `LLM_PROVIDER=mock` 和 `DIGEST_DRY_RUN=true`。这样可以验证完整 route 和数据流，但不会真实调用 Claude 或发送邮件。
 
 ## 测试和构建
 

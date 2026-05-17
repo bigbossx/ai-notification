@@ -9,6 +9,7 @@ const envSchema = z.object({
   GITHUB_TOKEN: z.string().min(1).optional(),
   LLM_PROVIDER: z.enum(["anthropic", "mock"]).default("anthropic"),
   ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-4-20250514"),
+  DIGEST_DRY_RUN: z.enum(["true", "false"]).default("false"),
 });
 
 export type Env = {
@@ -18,6 +19,7 @@ export type Env = {
   githubToken?: string;
   llmProvider: "anthropic" | "mock";
   anthropicModel: string;
+  dryRun: boolean;
   email: {
     from: string;
     to: string;
@@ -44,6 +46,7 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
     githubToken: result.data.GITHUB_TOKEN,
     llmProvider: result.data.LLM_PROVIDER,
     anthropicModel: result.data.ANTHROPIC_MODEL,
+    dryRun: result.data.DIGEST_DRY_RUN === "true",
     email: {
       from: result.data.DIGEST_EMAIL_FROM,
       to: result.data.DIGEST_EMAIL_TO,

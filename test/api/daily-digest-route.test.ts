@@ -12,6 +12,7 @@ const env: Env = {
   resendApiKey: "resend-key",
   cronSecret: "secret",
   llmProvider: "mock",
+  dryRun: false,
   email: {
     from: "AI Digest <digest@example.com>",
     to: "me@example.com",
