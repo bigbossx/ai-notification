@@ -106,7 +106,10 @@ describe("runDailyDigest", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.errors).toContain("HN failed");
+    expect(result.errors[0]).toMatchObject({
+      stage: "sources",
+      message: "HN failed",
+    });
     expect(sent).toHaveLength(1);
   });
 
@@ -122,7 +125,10 @@ describe("runDailyDigest", () => {
 
     expect(result.ok).toBe(false);
     expect(result.notifications).toEqual([]);
-    expect(result.errors[0]).toContain("Not enough content");
+    expect(result.errors[0]).toMatchObject({
+      stage: "sources",
+      message: expect.stringContaining("Not enough content"),
+    });
     expect(sent).toEqual([]);
   });
 });
