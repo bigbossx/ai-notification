@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  ANTHROPIC_API_KEY: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1),
+  DIGEST_EMAIL_FROM: z.string().min(1),
+  DIGEST_EMAIL_TO: z.string().email(),
+  CRON_SECRET: z.string().min(1),
+  GITHUB_TOKEN: z.string().min(1).optional(),
+  LLM_PROVIDER: z.enum(["anthropic", "mock"]).default("anthropic"),
+});
+
+export type Env = {
+  anthropicApiKey: string;
+  resendApiKey: string;
+  cronSecret: string;
+  githubToken?: string;
+  llmProvider: "anthropic" | "mock";
+  email: {
+    from: string;
+    to: string;
+  };
+};
+
+export function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
+  const result = envSchema.safeParse(rawEnv);
+
+  if (!result.success) {
+    const missingOrInvalidKeys = result.error.issues
+      .map((issue) => issue.path.join("."))
+      .join(", ");
+
+    throw new Error(
+      `Invalid environment configuration: ${missingOrInvalidKeys}`,
+    );
+  }
+
+  return {
+    anthropicApiKey: result.data.ANTHROPIC_API_KEY,
+    resendApiKey: result.data.RESEND_API_KEY,
+    cronSecret: result.data.CRON_SECRET,
+    githubToken: result.data.GITHUB_TOKEN,
+    llmProvider: result.data.LLM_PROVIDER,
+    email: {
+      from: result.data.DIGEST_EMAIL_FROM,
+      to: result.data.DIGEST_EMAIL_TO,
+    },
+  };
+}
+
+export function getEnv(): Env {
+  return parseEnv(process.env);
+}

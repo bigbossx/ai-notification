@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "@/src/server/config/env";
+
+describe("parseEnv", () => {
+  it("returns typed config with defaults", () => {
+    const env = parseEnv({
+      ANTHROPIC_API_KEY: "anthropic-key",
+      RESEND_API_KEY: "resend-key",
+      DIGEST_EMAIL_FROM: "AI Digest <digest@example.com>",
+      DIGEST_EMAIL_TO: "me@example.com",
+      CRON_SECRET: "secret",
+    });
+
+    expect(env.llmProvider).toBe("anthropic");
+    expect(env.githubToken).toBeUndefined();
+    expect(env.email.to).toBe("me@example.com");
+  });
+
+  it("accepts optional GitHub token and mock provider", () => {
+    const env = parseEnv({
+      ANTHROPIC_API_KEY: "anthropic-key",
+      RESEND_API_KEY: "resend-key",
+      DIGEST_EMAIL_FROM: "AI Digest <digest@example.com>",
+      DIGEST_EMAIL_TO: "me@example.com",
+      CRON_SECRET: "secret",
+      GITHUB_TOKEN: "github-token",
+      LLM_PROVIDER: "mock",
+    });
+
+    expect(env.llmProvider).toBe("mock");
+    expect(env.githubToken).toBe("github-token");
+  });
+
+  it("rejects missing required values", () => {
+    expect(() => parseEnv({})).toThrow("Invalid environment configuration");
+  });
+});
