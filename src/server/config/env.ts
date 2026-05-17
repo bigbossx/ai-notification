@@ -8,11 +8,17 @@ const optionalNonEmptyString = z.preprocess(
 const envSchema = z
   .object({
     ANTHROPIC_API_KEY: optionalNonEmptyString,
-    RESEND_API_KEY: z.string().min(1),
+    RESEND_API_KEY: optionalNonEmptyString,
     DIGEST_EMAIL_FROM: z.string().min(1),
     DIGEST_EMAIL_TO: z.string().email(),
     CRON_SECRET: z.string().min(1),
     GITHUB_TOKEN: optionalNonEmptyString,
+    EMAIL_PROVIDER: z.enum(["resend", "smtp"]).default("resend"),
+    SMTP_HOST: optionalNonEmptyString,
+    SMTP_PORT: optionalNonEmptyString,
+    SMTP_SECURE: z.enum(["true", "false"]).default("true"),
+    SMTP_USER: optionalNonEmptyString,
+    SMTP_PASS: optionalNonEmptyString,
     LLM_PROVIDER: z.enum(["anthropic", "litellm", "mock"]).default("anthropic"),
     ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-4-20250514"),
     LLM_API_KEY: optionalNonEmptyString,
@@ -40,11 +46,31 @@ const envSchema = z
         }
       }
     }
+
+    if (env.EMAIL_PROVIDER === "resend" && !env.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["RESEND_API_KEY"],
+        message: "RESEND_API_KEY is required when EMAIL_PROVIDER=resend",
+      });
+    }
+
+    if (env.EMAIL_PROVIDER === "smtp") {
+      for (const key of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} is required when EMAIL_PROVIDER=smtp`,
+          });
+        }
+      }
+    }
   });
 
 export type Env = {
   anthropicApiKey?: string;
-  resendApiKey: string;
+  resendApiKey?: string;
   cronSecret: string;
   githubToken?: string;
   llmProvider: "anthropic" | "litellm" | "mock";
@@ -56,8 +82,16 @@ export type Env = {
   };
   dryRun: boolean;
   email: {
+    provider: "resend" | "smtp";
     from: string;
     to: string;
+  };
+  smtp?: {
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    pass: string;
   };
 };
 
@@ -91,9 +125,23 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
         : undefined,
     dryRun: result.data.DIGEST_DRY_RUN === "true",
     email: {
+      provider: result.data.EMAIL_PROVIDER,
       from: result.data.DIGEST_EMAIL_FROM,
       to: result.data.DIGEST_EMAIL_TO,
     },
+    smtp:
+      result.data.SMTP_HOST &&
+      result.data.SMTP_PORT &&
+      result.data.SMTP_USER &&
+      result.data.SMTP_PASS
+        ? {
+            host: result.data.SMTP_HOST,
+            port: Number(result.data.SMTP_PORT),
+            secure: result.data.SMTP_SECURE === "true",
+            user: result.data.SMTP_USER,
+            pass: result.data.SMTP_PASS,
+          }
+        : undefined,
   };
 }
 

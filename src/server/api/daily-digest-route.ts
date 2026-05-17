@@ -8,6 +8,8 @@ import {
 import { createProvider } from "@/src/server/llm/create-provider";
 import { DryRunEmailNotifier } from "@/src/server/notifications/dry-run-email-notifier";
 import { ResendEmailNotifier } from "@/src/server/notifications/resend-email-notifier";
+import { SmtpEmailNotifier } from "@/src/server/notifications/smtp-email-notifier";
+import type { Notifier } from "@/src/server/notifications/types";
 import { getDevToArticles } from "@/src/server/sources/dev-to";
 import { getGithubRepositories } from "@/src/server/sources/github";
 import { getHackerNewsArticles } from "@/src/server/sources/hacker-news";
@@ -66,16 +68,36 @@ function createProductionWorkflowInput(env: Env): RunDailyDigestInput {
         }),
     ],
     llmProvider: createProvider(env),
-    notifiers: [
-      env.dryRun
-        ? new DryRunEmailNotifier()
-        : new ResendEmailNotifier({
-        apiKey: env.resendApiKey,
-        from: env.email.from,
-        to: env.email.to,
-          }),
-    ],
+    notifiers: [createEmailNotifier(env)],
   };
+}
+
+function createEmailNotifier(env: Env): Notifier {
+  if (env.dryRun) {
+    return new DryRunEmailNotifier();
+  }
+
+  if (env.email.provider === "smtp") {
+    if (!env.smtp) {
+      throw new Error("SMTP configuration is missing");
+    }
+
+    return new SmtpEmailNotifier({
+      smtp: env.smtp,
+      from: env.email.from,
+      to: env.email.to,
+    });
+  }
+
+  if (!env.resendApiKey) {
+    throw new Error("Resend API key is missing");
+  }
+
+  return new ResendEmailNotifier({
+    apiKey: env.resendApiKey,
+    from: env.email.from,
+    to: env.email.to,
+  });
 }
 
 export const dailyDigestRoute = createDailyDigestRoute({

@@ -15,7 +15,45 @@ describe("parseEnv", () => {
     expect(env.anthropicModel).toBe("claude-sonnet-4-20250514");
     expect(env.dryRun).toBe(false);
     expect(env.githubToken).toBeUndefined();
+    expect(env.email.provider).toBe("resend");
     expect(env.email.to).toBe("me@example.com");
+  });
+
+  it("accepts SMTP email provider without Resend key", () => {
+    const env = parseEnv({
+      ANTHROPIC_API_KEY: "anthropic-key",
+      EMAIL_PROVIDER: "smtp",
+      DIGEST_EMAIL_FROM: "AI Digest <me@gmail.com>",
+      DIGEST_EMAIL_TO: "me@example.com",
+      CRON_SECRET: "secret",
+      SMTP_HOST: "smtp.gmail.com",
+      SMTP_PORT: "465",
+      SMTP_SECURE: "true",
+      SMTP_USER: "me@gmail.com",
+      SMTP_PASS: "app-password",
+    });
+
+    expect(env.resendApiKey).toBeUndefined();
+    expect(env.email.provider).toBe("smtp");
+    expect(env.smtp).toEqual({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      user: "me@gmail.com",
+      pass: "app-password",
+    });
+  });
+
+  it("requires SMTP settings when email provider is smtp", () => {
+    expect(() =>
+      parseEnv({
+        ANTHROPIC_API_KEY: "anthropic-key",
+        EMAIL_PROVIDER: "smtp",
+        DIGEST_EMAIL_FROM: "AI Digest <me@gmail.com>",
+        DIGEST_EMAIL_TO: "me@example.com",
+        CRON_SECRET: "secret",
+      }),
+    ).toThrow("Invalid environment configuration");
   });
 
   it("accepts LiteLLM-compatible configuration without Anthropic key", () => {

@@ -16,6 +16,7 @@ MVP 已实现：
 - Claude/Anthropic LLM provider。
 - Mock LLM provider，方便本地测试。
 - Resend 邮件发送。
+- SMTP 邮件发送。
 - Slack 和 WeChat notifier 的架构预留。
 - 集中式环境变量配置。
 
@@ -36,6 +37,7 @@ MVP 暂不包含：
 - Vitest
 - Zod
 - Resend
+- Nodemailer
 - Vercel Cron
 
 ## Fork 后部署
@@ -48,11 +50,36 @@ Fork 本仓库到你的 GitHub 账号。
 
 你需要准备：
 
-- `RESEND_API_KEY`：Resend API key，用于发送邮件。
+- `EMAIL_PROVIDER`：`smtp` 或 `resend`。没有域名时推荐 `smtp`。
 - `DIGEST_EMAIL_FROM`：发件人，例如 `AI Digest <digest@your-domain.com>`。
 - `DIGEST_EMAIL_TO`：收件人邮箱。
 - `CRON_SECRET`：自定义长随机字符串，用于保护 cron route。
 - `LLM_PROVIDER`：推荐使用 `litellm`，也可以使用 `anthropic` 或 `mock`。
+
+如果使用 `EMAIL_PROVIDER=smtp`，需要配置：
+
+- `SMTP_HOST`：SMTP 服务器，例如 Gmail 是 `smtp.gmail.com`。
+- `SMTP_PORT`：SMTP 端口，常用 `465`。
+- `SMTP_SECURE`：端口 `465` 通常是 `true`。
+- `SMTP_USER`：邮箱账号。
+- `SMTP_PASS`：SMTP 授权码或 app password，不一定是登录密码。
+
+Gmail 示例：
+
+```txt
+EMAIL_PROVIDER=smtp
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-gmail@gmail.com
+SMTP_PASS=你的 Google App Password
+DIGEST_EMAIL_FROM="AI Digest <your-gmail@gmail.com>"
+```
+
+如果使用 `EMAIL_PROVIDER=resend`，需要配置：
+
+- `RESEND_API_KEY`：Resend API key。
+- `DIGEST_EMAIL_FROM`：必须是 Resend 允许使用的发件地址。
 
 如果使用 `LLM_PROVIDER=litellm`，需要配置：
 
@@ -97,11 +124,17 @@ Add New Project -> Import Git Repository
 参考 `.env.example`，在 Vercel Project Settings 中配置：
 
 ```txt
-RESEND_API_KEY=
+EMAIL_PROVIDER=smtp
 DIGEST_EMAIL_FROM="AI Digest <digest@example.com>"
 DIGEST_EMAIL_TO="your-email@example.com"
 CRON_SECRET="replace-with-a-long-random-secret"
 GITHUB_TOKEN=
+RESEND_API_KEY=
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=
+SMTP_PASS=
 LLM_PROVIDER=litellm
 LLM_API_KEY=
 LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
@@ -143,11 +176,17 @@ pnpm install
 创建 `.env.local`：
 
 ```txt
-RESEND_API_KEY=local-placeholder
+EMAIL_PROVIDER=smtp
+RESEND_API_KEY=
 DIGEST_EMAIL_FROM="AI Digest <digest@example.com>"
 DIGEST_EMAIL_TO="your-email@example.com"
 CRON_SECRET="local-secret"
 GITHUB_TOKEN=
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=
+SMTP_PASS=
 LLM_PROVIDER=mock
 LLM_API_KEY=
 LLM_BASE_URL=

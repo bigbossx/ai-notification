@@ -14,6 +14,7 @@ const env: Env = {
   llmProvider: "mock",
   dryRun: false,
   email: {
+    provider: "resend",
     from: "AI Digest <digest@example.com>",
     to: "me@example.com",
   },
