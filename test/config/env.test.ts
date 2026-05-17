@@ -18,6 +18,39 @@ describe("parseEnv", () => {
     expect(env.email.to).toBe("me@example.com");
   });
 
+  it("accepts LiteLLM-compatible configuration without Anthropic key", () => {
+    const env = parseEnv({
+      RESEND_API_KEY: "resend-key",
+      DIGEST_EMAIL_FROM: "AI Digest <digest@example.com>",
+      DIGEST_EMAIL_TO: "me@example.com",
+      CRON_SECRET: "secret",
+      LLM_PROVIDER: "litellm",
+      LLM_API_KEY: "llm-key",
+      LLM_BASE_URL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      LLM_MODEL: "qwen-plus",
+    });
+
+    expect(env.anthropicApiKey).toBeUndefined();
+    expect(env.llmProvider).toBe("litellm");
+    expect(env.litellm).toEqual({
+      apiKey: "llm-key",
+      baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      model: "qwen-plus",
+    });
+  });
+
+  it("requires LiteLLM settings when provider is litellm", () => {
+    expect(() =>
+      parseEnv({
+        RESEND_API_KEY: "resend-key",
+        DIGEST_EMAIL_FROM: "AI Digest <digest@example.com>",
+        DIGEST_EMAIL_TO: "me@example.com",
+        CRON_SECRET: "secret",
+        LLM_PROVIDER: "litellm",
+      }),
+    ).toThrow("Invalid environment configuration");
+  });
+
   it("accepts optional GitHub token and mock provider", () => {
     const env = parseEnv({
       ANTHROPIC_API_KEY: "anthropic-key",

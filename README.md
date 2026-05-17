@@ -2,7 +2,7 @@
 
 一个可 fork、可部署到 Vercel Hobby 免费账户的 AI 日报项目。
 
-项目每天通过 Vercel Cron 触发，聚合 AI 相关文章和 GitHub AI 项目，用 Claude 生成学习导向摘要，并通过 Resend 发送邮件。
+项目每天通过 Vercel Cron 触发，聚合 AI 相关文章和 GitHub AI 项目，用可配置的 LLM 生成学习导向摘要，并通过 Resend 发送邮件。
 
 ## 当前 MVP
 
@@ -12,6 +12,7 @@ MVP 已实现：
 - GitHub AI repository 数据源。
 - Hacker News AI 文章数据源。
 - DEV.to AI 文章数据源。
+- LiteLLM/OpenAI-compatible LLM provider。
 - Claude/Anthropic LLM provider。
 - Mock LLM provider，方便本地测试。
 - Resend 邮件发送。
@@ -34,7 +35,6 @@ MVP 暂不包含：
 - pnpm
 - Vitest
 - Zod
-- Anthropic SDK
 - Resend
 - Vercel Cron
 
@@ -48,11 +48,31 @@ Fork 本仓库到你的 GitHub 账号。
 
 你需要准备：
 
-- `ANTHROPIC_API_KEY`：Anthropic API key，用于调用 Claude。
 - `RESEND_API_KEY`：Resend API key，用于发送邮件。
 - `DIGEST_EMAIL_FROM`：发件人，例如 `AI Digest <digest@your-domain.com>`。
 - `DIGEST_EMAIL_TO`：收件人邮箱。
 - `CRON_SECRET`：自定义长随机字符串，用于保护 cron route。
+- `LLM_PROVIDER`：推荐使用 `litellm`，也可以使用 `anthropic` 或 `mock`。
+
+如果使用 `LLM_PROVIDER=litellm`，需要配置：
+
+- `LLM_API_KEY`：兼容服务的 API key，例如千问/DashScope key。
+- `LLM_BASE_URL`：兼容 OpenAI Chat Completions 的 base URL。
+- `LLM_MODEL`：模型名，例如 `qwen-plus`。
+
+千问/DashScope 示例：
+
+```txt
+LLM_PROVIDER=litellm
+LLM_API_KEY=你的千问 API key
+LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+LLM_MODEL=qwen-plus
+```
+
+如果使用 `LLM_PROVIDER=anthropic`，需要配置：
+
+- `ANTHROPIC_API_KEY`：Anthropic API key。
+- `ANTHROPIC_MODEL`：Claude model，默认 `claude-sonnet-4-20250514`。
 
 推荐准备：
 
@@ -60,8 +80,6 @@ Fork 本仓库到你的 GitHub 账号。
 
 可选配置：
 
-- `LLM_PROVIDER`：`anthropic` 或 `mock`，生产环境默认使用 `anthropic`。
-- `ANTHROPIC_MODEL`：Claude model，默认 `claude-sonnet-4-20250514`。
 - `DIGEST_DRY_RUN`：`true` 时不真实发送邮件，只返回 dry-run notification。生产环境默认 `false`。
 
 ### 3. 在 Vercel 导入项目
@@ -79,13 +97,16 @@ Add New Project -> Import Git Repository
 参考 `.env.example`，在 Vercel Project Settings 中配置：
 
 ```txt
-ANTHROPIC_API_KEY=
 RESEND_API_KEY=
 DIGEST_EMAIL_FROM="AI Digest <digest@example.com>"
 DIGEST_EMAIL_TO="your-email@example.com"
 CRON_SECRET="replace-with-a-long-random-secret"
 GITHUB_TOKEN=
-LLM_PROVIDER=anthropic
+LLM_PROVIDER=litellm
+LLM_API_KEY=
+LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+LLM_MODEL=qwen-plus
+ANTHROPIC_API_KEY=
 ANTHROPIC_MODEL=claude-sonnet-4-20250514
 DIGEST_DRY_RUN=false
 ```
@@ -122,13 +143,16 @@ pnpm install
 创建 `.env.local`：
 
 ```txt
-ANTHROPIC_API_KEY=local-placeholder
 RESEND_API_KEY=local-placeholder
 DIGEST_EMAIL_FROM="AI Digest <digest@example.com>"
 DIGEST_EMAIL_TO="your-email@example.com"
 CRON_SECRET="local-secret"
 GITHUB_TOKEN=
 LLM_PROVIDER=mock
+LLM_API_KEY=
+LLM_BASE_URL=
+LLM_MODEL=
+ANTHROPIC_API_KEY=
 ANTHROPIC_MODEL=claude-sonnet-4-20250514
 DIGEST_DRY_RUN=true
 ```

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SelectedDigestItems } from "@/src/server/digest/types";
+import { parseDigestSummaryJson } from "@/src/server/llm/json";
 import type { DailyDigestSummary, LlmProvider } from "@/src/server/llm/types";
 
 type AnthropicProviderInput = {
@@ -38,7 +39,7 @@ export class AnthropicProvider implements LlmProvider {
       .join("\n")
       .trim();
 
-    return parseSummaryJson(text);
+    return parseDigestSummaryJson(text, "Anthropic");
   }
 }
 
@@ -54,12 +55,4 @@ function buildPrompt(items: SelectedDigestItems): string {
 
 输入：
 ${JSON.stringify(items, null, 2)}`;
-}
-
-function parseSummaryJson(text: string): DailyDigestSummary {
-  try {
-    return JSON.parse(text) as DailyDigestSummary;
-  } catch {
-    throw new Error("Anthropic returned invalid digest JSON");
-  }
 }
