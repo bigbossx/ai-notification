@@ -8,6 +8,7 @@ const envSchema = z.object({
   CRON_SECRET: z.string().min(1),
   GITHUB_TOKEN: z.string().min(1).optional(),
   LLM_PROVIDER: z.enum(["anthropic", "mock"]).default("anthropic"),
+  ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-4-20250514"),
 });
 
 export type Env = {
@@ -16,6 +17,7 @@ export type Env = {
   cronSecret: string;
   githubToken?: string;
   llmProvider: "anthropic" | "mock";
+  anthropicModel: string;
   email: {
     from: string;
     to: string;
@@ -41,6 +43,7 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
     cronSecret: result.data.CRON_SECRET,
     githubToken: result.data.GITHUB_TOKEN,
     llmProvider: result.data.LLM_PROVIDER,
+    anthropicModel: result.data.ANTHROPIC_MODEL,
     email: {
       from: result.data.DIGEST_EMAIL_FROM,
       to: result.data.DIGEST_EMAIL_TO,

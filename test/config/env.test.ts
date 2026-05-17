@@ -12,6 +12,7 @@ describe("parseEnv", () => {
     });
 
     expect(env.llmProvider).toBe("anthropic");
+    expect(env.anthropicModel).toBe("claude-sonnet-4-20250514");
     expect(env.githubToken).toBeUndefined();
     expect(env.email.to).toBe("me@example.com");
   });
