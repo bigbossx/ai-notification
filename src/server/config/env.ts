@@ -1,12 +1,17 @@
 import { z } from "zod";
 
+const optionalNonEmptyString = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().min(1).optional(),
+);
+
 const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1),
   RESEND_API_KEY: z.string().min(1),
   DIGEST_EMAIL_FROM: z.string().min(1),
   DIGEST_EMAIL_TO: z.string().email(),
   CRON_SECRET: z.string().min(1),
-  GITHUB_TOKEN: z.string().min(1).optional(),
+  GITHUB_TOKEN: optionalNonEmptyString,
   LLM_PROVIDER: z.enum(["anthropic", "mock"]).default("anthropic"),
   ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-4-20250514"),
   DIGEST_DRY_RUN: z.enum(["true", "false"]).default("false"),
