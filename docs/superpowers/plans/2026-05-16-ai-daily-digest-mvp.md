@@ -135,20 +135,20 @@ coverage
 7. 安装依赖：
 
 ```bash
-npm install
+pnpm install
 ```
 
 8. 验证：
 
 ```bash
-npm run test
-npm run build
+pnpm test
+pnpm build
 ```
 
 9. 提交：
 
 ```bash
-git add package.json package-lock.json tsconfig.json next.config.ts vitest.config.ts app/api/cron/daily-digest/route.ts vercel.json .gitignore
+git add package.json pnpm-lock.yaml tsconfig.json next.config.ts vitest.config.ts app/api/cron/daily-digest/route.ts vercel.json .gitignore
 git commit -m "chore: scaffold nextjs project"
 ```
 
@@ -207,7 +207,7 @@ LLM_PROVIDER=anthropic
 4. 验证：
 
 ```bash
-npm run test -- test/config/env.test.ts
+pnpm test -- test/config/env.test.ts
 ```
 
 5. 提交：
@@ -282,7 +282,7 @@ export type SelectedDigestItems = {
 5. 验证：
 
 ```bash
-npm run test -- test/digest/select-items.test.ts
+pnpm test -- test/digest/select-items.test.ts
 ```
 
 6. 提交：
@@ -350,7 +350,7 @@ export type FetchJson = <T>(url: string, init?: RequestInit) => Promise<T>;
 7. 验证：
 
 ```bash
-npm run test -- test/sources
+pnpm test -- test/sources
 ```
 
 8. 提交：
@@ -400,7 +400,7 @@ git commit -m "feat: add ai content source collectors"
 5. 验证：
 
 ```bash
-npm run test -- test/llm
+pnpm test -- test/llm
 ```
 
 6. 提交：
@@ -470,7 +470,7 @@ send(message: NotificationMessage): Promise<NotificationResult>;
 6. 验证：
 
 ```bash
-npm run test -- test/templates test/notifications
+pnpm test -- test/templates test/notifications
 ```
 
 7. 提交：
@@ -526,7 +526,7 @@ git commit -m "feat: add email rendering and notifiers"
 4. 验证：
 
 ```bash
-npm run test -- test/digest/run-daily-digest.test.ts
+pnpm test -- test/digest/run-daily-digest.test.ts
 ```
 
 5. 提交：
@@ -576,8 +576,8 @@ Header 缺失或错误时返回 `401`。
 5. 验证：
 
 ```bash
-npm run test -- test/api/daily-digest-route.test.ts
-npm run build
+pnpm test -- test/api/daily-digest-route.test.ts
+pnpm build
 ```
 
 6. 提交：
@@ -619,8 +619,8 @@ git commit -m "feat: wire daily digest cron route"
 3. 验证：
 
 ```bash
-npm run test
-npm run build
+pnpm test
+pnpm build
 ```
 
 4. 提交：
@@ -645,8 +645,8 @@ git commit -m "docs: add deployment guide"
 1. 运行完整检查：
 
 ```bash
-npm run test
-npm run build
+pnpm test
+pnpm build
 git status --short
 ```
 
@@ -672,7 +672,7 @@ CRON_SECRET="local-secret"
 启动：
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 调用：
