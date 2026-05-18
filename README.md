@@ -21,10 +21,10 @@ MVP 已实现：
 - 集中式环境变量配置。
 - 异步 cron 接收：接口快速返回 `accepted`，后台继续处理。
 - 内存版 run history API：为后续首页历史记录和数据库存储预留边界。
+- 首页 dashboard：查看最近 run、执行状态、错误、摘要和事件流。
 
 MVP 暂不包含：
 
-- Web dashboard。
 - 用户账号系统。
 - 数据库或历史日报归档。
 - 持久化运行日志。当前 run history 存在内存中，部署重启或多实例切换后会丢失。
@@ -42,6 +42,7 @@ MVP 暂不包含：
 - Resend
 - Nodemailer
 - Vercel Cron
+- shadcn/ui 风格的本地 UI components
 
 ## Fork 后部署
 
@@ -240,6 +241,22 @@ curl http://localhost:3000/api/runs/<runId>
 ```
 
 本地建议设置 `LLM_PROVIDER=mock` 和 `DIGEST_DRY_RUN=true`。这样可以验证完整 route 和数据流，但不会真实调用 Claude/千问，也不会真实发送邮件。
+
+### 首页 Dashboard
+
+启动本地服务后，打开：
+
+```txt
+http://localhost:3000
+```
+
+首页会展示最近的日报 run：
+
+- 左侧是 run 列表，包括状态、触发方式、创建时间和摘要。
+- 右侧是当前选中 run 的详情，包括 run id、耗时、错误和事件流。
+- 点击 `刷新` 可以重新读取 `/api/runs` 和当前 run 的详情。
+
+当前 dashboard 使用本地 `src/components/ui/*` 组件组织，风格靠近 shadcn/ui 的 source-owned component 模式。后续如果正式接入 Tailwind/shadcn CLI，可以继续沿用这层组件边界。
 
 ### Run history 限制
 
