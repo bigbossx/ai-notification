@@ -5,6 +5,7 @@ import type {
   RunDailyDigestInput,
   RunDailyDigestResult,
 } from "@/src/server/digest/run-daily-digest";
+import { InMemoryRunStore } from "@/src/server/runs/in-memory-run-store";
 
 const env: Env = {
   anthropicApiKey: "anthropic-key",
@@ -36,7 +37,7 @@ describe("daily digest cron route", () => {
     expect(runDailyDigest).not.toHaveBeenCalled();
   });
 
-  it("calls workflow when authorization is valid", async () => {
+  it("accepts a valid request and schedules workflow after the response", async () => {
     const workflowInput = {} as RunDailyDigestInput;
     const result: RunDailyDigestResult = {
       ok: true,
@@ -45,24 +46,93 @@ describe("daily digest cron route", () => {
       notifications: [{ channel: "email", status: "sent", id: "email-id" }],
       errors: [],
     };
+    const runStore = new InMemoryRunStore();
+    const scheduledTasks: Array<() => Promise<void>> = [];
     const runDailyDigest = vi.fn(async () => result);
     const handler = createDailyDigestRoute({
       getEnv: () => env,
       runDailyDigest,
       createWorkflowInput: () => workflowInput,
+      runStore,
+      scheduleAfter: (task) => {
+        scheduledTasks.push(task);
+      },
     });
 
     const response = await handler(
-      new Request("https://example.com/api/cron/daily-digest", {
+      new Request("https://example.com/api/cron/daily-digest?runKey=test-run", {
         headers: {
           Authorization: "Bearer secret",
         },
       }),
     );
 
-    await expect(response.json()).resolves.toEqual(result);
-    expect(response.status).toBe(200);
-    expect(runDailyDigest).toHaveBeenCalledWith(workflowInput);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: true,
+      status: "accepted",
+      runKey: "test-run",
+      duplicate: false,
+      message: "Daily digest job accepted. Processing will continue in the background.",
+    });
+    expect(response.status).toBe(202);
+    expect(runDailyDigest).not.toHaveBeenCalled();
+    expect(scheduledTasks).toHaveLength(1);
+
+    await scheduledTasks[0]?.();
+
+    expect(runDailyDigest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ...workflowInput,
+        runId: expect.any(String),
+        runStore,
+      }),
+    );
+  });
+
+  it("returns an existing run for duplicate runKey without scheduling twice", async () => {
+    const runStore = new InMemoryRunStore();
+    const scheduledTasks: Array<() => Promise<void>> = [];
+    const runDailyDigest = vi.fn(async () => ({
+      ok: true,
+      selectedArticles: 1,
+      selectedRepositories: 1,
+      notifications: [],
+      errors: [],
+    }));
+    const handler = createDailyDigestRoute({
+      getEnv: () => env,
+      runDailyDigest,
+      createWorkflowInput: () => ({} as RunDailyDigestInput),
+      runStore,
+      scheduleAfter: (task) => {
+        scheduledTasks.push(task);
+      },
+    });
+    const request = new Request(
+      "https://example.com/api/cron/daily-digest?runKey=duplicate-run",
+      {
+        headers: { Authorization: "Bearer secret" },
+      },
+    );
+
+    const firstResponse = await handler(request);
+    const firstBody = await firstResponse.json();
+    const secondResponse = await handler(
+      new Request("https://example.com/api/cron/daily-digest?runKey=duplicate-run", {
+        headers: { Authorization: "Bearer secret" },
+      }),
+    );
+
+    await expect(secondResponse.json()).resolves.toMatchObject({
+      ok: true,
+      runId: firstBody.runId,
+      runKey: "duplicate-run",
+      duplicate: true,
+      message: "Daily digest job already exists for this runKey.",
+    });
+    expect(firstResponse.status).toBe(202);
+    expect(secondResponse.status).toBe(200);
+    expect(scheduledTasks).toHaveLength(1);
   });
 
   it("returns readable JSON when configuration is invalid", async () => {
