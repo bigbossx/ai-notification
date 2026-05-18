@@ -1,7 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/src/components/ui/alert";
+import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/src/components/ui/card";
+import { Separator } from "@/src/components/ui/separator";
 import { fetchRunDetail, fetchRuns } from "@/src/app/runs/api";
+import {
+  formatDateTime,
+  formatDuration,
+  formatRunSummary,
+  getEventTone,
+  getRunStatusLabel,
+  getRunStatusTone,
+} from "@/src/app/runs/format";
 import type { RunDetail, RunRecord } from "@/src/app/runs/types";
 
 export default function HomePage() {
@@ -64,19 +83,26 @@ export default function HomePage() {
             查看每日 AI digest 的触发、执行、通知状态和事件流。
           </p>
         </div>
-        <button className="primary-button" type="button" onClick={() => void loadRuns()}>
+        <Button type="button" onClick={() => void loadRuns()}>
           {isLoadingRuns ? "刷新中" : "刷新"}
-        </button>
+        </Button>
       </header>
 
-      {error ? <div className="error-banner">{error}</div> : null}
+      {error ? (
+        <Alert className="dashboard-alert">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <section className="dashboard-grid" aria-label="日报运行 dashboard">
-        <div className="panel">
-          <div className="panel-header">
-            <h2>最近 Runs</h2>
+        <Card className="dashboard-panel">
+          <CardHeader className="dashboard-panel-header">
+            <div>
+              <CardTitle>最近 Runs</CardTitle>
+              <CardDescription>最近触发的日报任务</CardDescription>
+            </div>
             <span className="muted">{runs.length} runs</span>
-          </div>
+          </CardHeader>
           {isLoadingRuns ? (
             <div className="empty-state">
               <h3>正在加载</h3>
@@ -100,29 +126,35 @@ export default function HomePage() {
                 >
                   <span className="run-title">{run.runKey}</span>
                   <span className="run-meta">
-                    {run.status} · {run.trigger}
+                    <Badge variant={getRunStatusTone(run.status)}>
+                      {getRunStatusLabel(run.status)}
+                    </Badge>
+                    {run.trigger} · {formatDateTime(run.createdAt)}
                   </span>
-                  <span className="run-message">{run.message}</span>
+                  <span className="run-message">{formatRunSummary(run)}</span>
                 </button>
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
-        <div className="panel">
-          <div className="panel-header">
-            <h2>Run 详情</h2>
+        <Card className="dashboard-panel">
+          <CardHeader className="dashboard-panel-header">
+            <div>
+              <CardTitle>Run 详情</CardTitle>
+              <CardDescription>事件流、错误和摘要信息</CardDescription>
+            </div>
             <span className="muted">
               {detail ? detail.run.status : isLoadingDetail ? "加载中" : "未选择"}
             </span>
-          </div>
+          </CardHeader>
           {isLoadingDetail ? (
             <div className="empty-state">
               <h3>正在加载</h3>
               <p>正在读取 run 详情和事件流。</p>
             </div>
           ) : detail ? (
-            <div className="detail-body">
+            <CardContent className="detail-body">
               <div className="detail-block">
                 <h3>{detail.run.runKey}</h3>
                 <p>{detail.run.message}</p>
@@ -138,7 +170,15 @@ export default function HomePage() {
                 </div>
                 <div>
                   <span className="detail-label">Created</span>
-                  <strong>{detail.run.createdAt}</strong>
+                  <strong>{formatDateTime(detail.run.createdAt)}</strong>
+                </div>
+                <div>
+                  <span className="detail-label">Duration</span>
+                  <strong>{formatDuration(detail.run.durationMs)}</strong>
+                </div>
+                <div>
+                  <span className="detail-label">Summary</span>
+                  <strong>{formatRunSummary(detail.run)}</strong>
                 </div>
               </div>
               {detail.run.errors.length > 0 ? (
@@ -153,6 +193,7 @@ export default function HomePage() {
                   ))}
                 </div>
               ) : null}
+              <Separator className="detail-separator" />
               <div className="detail-block">
                 <h3>Events</h3>
                 {detail.events.length === 0 ? (
@@ -161,12 +202,12 @@ export default function HomePage() {
                   <div className="event-list">
                     {detail.events.map((event) => (
                       <div className="event-item" key={event.eventId}>
-                        <span className={`event-dot event-${event.status}`} />
+                        <span className={`event-dot tone-${getEventTone(event)}`} />
                         <div>
                           <strong>{event.type}</strong>
                           <p>{event.message}</p>
                           <small>
-                            {event.stage} · {event.createdAt}
+                            {event.stage} · {formatDateTime(event.createdAt)}
                           </small>
                         </div>
                       </div>
@@ -174,14 +215,14 @@ export default function HomePage() {
                   </div>
                 )}
               </div>
-            </div>
+            </CardContent>
           ) : (
             <div className="empty-state">
               <h3>选择一个 run</h3>
               <p>事件流、错误信息和通知结果会显示在这里。</p>
             </div>
           )}
-        </div>
+        </Card>
       </section>
     </main>
   );
