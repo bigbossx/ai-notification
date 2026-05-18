@@ -15,6 +15,11 @@ type ChatCompletionResponse = {
       content?: string | null;
     };
   }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
 };
 
 export class LiteLlmProvider implements LlmProvider {
@@ -69,7 +74,14 @@ export class LiteLlmProvider implements LlmProvider {
       throw new Error("LiteLLM returned empty digest content");
     }
 
-    return parseDigestSummaryJson(text, "LiteLLM");
+    return {
+      ...parseDigestSummaryJson(text, "LiteLLM"),
+      usage: {
+        inputTokens: data.usage?.prompt_tokens,
+        outputTokens: data.usage?.completion_tokens,
+        totalTokens: data.usage?.total_tokens,
+      },
+    };
   }
 }
 

@@ -21,7 +21,7 @@ MVP 已实现：
 - 集中式环境变量配置。
 - 异步 cron 接收：接口快速返回 `accepted`，后台继续处理。
 - 内存版 run history API：为后续首页历史记录和数据库存储预留边界。
-- 首页 dashboard：查看最近 run、执行状态、错误、摘要和事件流。
+- 首页 dashboard：查看最近 run、执行状态、错误、LLM token 用量、AI 内容摘要和事件流。
 
 MVP 暂不包含：
 
@@ -253,10 +253,20 @@ http://localhost:3000
 首页会展示最近的日报 run：
 
 - 左侧是 run 列表，包括状态、触发方式、创建时间和摘要。
-- 右侧是当前选中 run 的详情，包括 run id、耗时、错误和事件流。
+- 顶部是概览指标，包括最近运行数、当前状态和 LLM token 消耗。
+- 右侧是当前选中 run 的详情，包括 run id、耗时、错误、事件流和 AI 生成内容。
+- `AI 内容` 会展示本次 LLM 生成的文章和 GitHub 项目摘要，包括 `summary`、`whyItMatters` 和 `howItWorks`。
 - 点击 `刷新` 可以重新读取 `/api/runs` 和当前 run 的详情。
 
 当前 dashboard 使用本地 `src/components/ui/*` 组件组织，风格靠近 shadcn/ui 的 source-owned component 模式。后续如果正式接入 Tailwind/shadcn CLI，可以继续沿用这层组件边界。
+
+### Token 用量
+
+`LLM_PROVIDER=litellm` 时，项目会读取 OpenAI-compatible response 中的 `usage.prompt_tokens`、`usage.completion_tokens` 和 `usage.total_tokens`。
+
+`LLM_PROVIDER=anthropic` 时，项目会读取 Anthropic message usage 中的 input/output tokens，并计算 total tokens。
+
+如果 provider 没有返回 usage，dashboard 会显示 `未记录`，不影响日报生成和邮件发送。
 
 ### Run history 限制
 

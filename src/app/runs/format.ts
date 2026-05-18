@@ -76,3 +76,28 @@ export function formatRunSummary(run: RunRecord): string {
 
   return `${run.summary.selectedArticles} articles · ${run.summary.selectedRepositories} repos · ${run.summary.notificationStatus}`;
 }
+
+export function formatTokenCount(value?: number): string {
+  if (value === undefined) {
+    return "未记录";
+  }
+
+  return new Intl.NumberFormat("zh-CN").format(value);
+}
+
+export function formatLlmUsage(run: RunRecord): string {
+  const usage = run.summary?.llmUsage ?? run.summary?.digest?.usage;
+
+  if (!usage) {
+    return "未记录";
+  }
+
+  const input = formatTokenCount(usage.inputTokens);
+  const output = formatTokenCount(usage.outputTokens);
+  const total =
+    usage.totalTokens !== undefined
+      ? ` · total ${formatTokenCount(usage.totalTokens)}`
+      : "";
+
+  return `input ${input} · output ${output}${total}`;
+}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDuration,
+  formatLlmUsage,
   formatRunSummary,
+  formatTokenCount,
   getRunStatusLabel,
   getRunStatusTone,
 } from "@/src/app/runs/format";
@@ -33,9 +35,16 @@ describe("run dashboard format helpers", () => {
         selectedArticles: 3,
         selectedRepositories: 3,
         notificationStatus: "sent",
+        llmUsage: {
+          inputTokens: 1200,
+          outputTokens: 450,
+          totalTokens: 1650,
+        },
       },
     };
 
     expect(formatRunSummary(run)).toBe("3 articles · 3 repos · sent");
+    expect(formatTokenCount(1200)).toBe("1,200");
+    expect(formatLlmUsage(run)).toBe("input 1,200 · output 450 · total 1,650");
   });
 });

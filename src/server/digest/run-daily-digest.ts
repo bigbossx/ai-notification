@@ -1,5 +1,5 @@
 import { selectDigestItems } from "@/src/server/digest/select-items";
-import type { LlmProvider } from "@/src/server/llm/types";
+import type { DailyDigestSummary, LlmProvider } from "@/src/server/llm/types";
 import type { Notifier, NotificationResult } from "@/src/server/notifications/types";
 import type { RunError, RunEvent, RunStore, RunSummary } from "@/src/server/runs/types";
 import type {
@@ -28,6 +28,7 @@ export type RunDailyDigestResult = {
   selectedRepositories: number;
   notifications: NotificationResult[];
   errors: RunError[];
+  digest?: DailyDigestSummary;
 };
 
 export async function runDailyDigest(
@@ -106,6 +107,7 @@ export async function runDailyDigest(
     selectedRepositories: selected.repositories.length,
     notifications,
     errors,
+    digest: summary,
   };
 
   if (ok && errors.length === 0) {
@@ -274,6 +276,8 @@ function createRunSummary(result: RunDailyDigestResult): RunSummary {
     selectedArticles: result.selectedArticles,
     selectedRepositories: result.selectedRepositories,
     notificationStatus,
+    digest: result.digest,
+    llmUsage: result.digest?.usage,
   };
 }
 

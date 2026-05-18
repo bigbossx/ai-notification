@@ -5,6 +5,29 @@ export type RunStatus =
   | "partial_success"
   | "failed";
 
+export type DigestSummaryItem = {
+  title: string;
+  url: string;
+  source: string;
+  summary: string;
+  whyItMatters: string;
+  howItWorks?: string;
+};
+
+export type DailyDigestSummary = {
+  title: string;
+  date: string;
+  articles: DigestSummaryItem[];
+  repositories: DigestSummaryItem[];
+  usage?: LlmUsage;
+};
+
+export type LlmUsage = {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+};
+
 export type RunRecord = {
   runId: string;
   runKey: string;
@@ -19,6 +42,8 @@ export type RunRecord = {
     selectedArticles: number;
     selectedRepositories: number;
     notificationStatus: "sent" | "failed" | "unsupported" | "dry_run" | "none";
+    digest?: DailyDigestSummary;
+    llmUsage?: LlmUsage;
   };
   errors: Array<{
     stage: string;

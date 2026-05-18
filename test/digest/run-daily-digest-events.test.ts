@@ -51,6 +51,11 @@ const llmProvider: LlmProvider = {
         whyItMatters: "matters",
         howItWorks: "works",
       })),
+      usage: {
+        inputTokens: 100,
+        outputTokens: 80,
+        totalTokens: 180,
+      },
     };
   },
 };
@@ -92,6 +97,39 @@ describe("runDailyDigest events", () => {
       selectedArticles: 1,
       selectedRepositories: 1,
       notificationStatus: "sent",
+      digest: {
+        title: "AI Daily Digest",
+        date: "2026-05-17",
+        articles: [
+          {
+            title: "AI article",
+            url: "https://example.com/article",
+            source: "hn",
+            summary: "summary",
+            whyItMatters: "matters",
+          },
+        ],
+        repositories: [
+          {
+            title: "acme/agent",
+            url: "https://github.com/acme/agent",
+            source: "github",
+            summary: "AI agent framework",
+            whyItMatters: "matters",
+            howItWorks: "works",
+          },
+        ],
+        usage: {
+          inputTokens: 100,
+          outputTokens: 80,
+          totalTokens: 180,
+        },
+      },
+      llmUsage: {
+        inputTokens: 100,
+        outputTokens: 80,
+        totalTokens: 180,
+      },
     });
     expect(stored?.events.map((event) => event.type)).toEqual(
       expect.arrayContaining([
