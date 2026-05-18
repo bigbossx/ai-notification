@@ -21,10 +21,10 @@ MVP 已实现：
 - 集中式环境变量配置。
 - 异步 cron 接收：接口快速返回 `accepted`，后台继续处理。
 - 内存版 run history API：为后续首页历史记录和数据库存储预留边界。
+- 首页 AI Intelligence Terminal：查看 run radar、AI 内容摘要、系统事件、错误和 LLM token 用量。
 
 MVP 暂不包含：
 
-- Web dashboard。
 - 用户账号系统。
 - 数据库或历史日报归档。
 - 持久化运行日志。当前 run history 存在内存中，部署重启或多实例切换后会丢失。
@@ -42,6 +42,7 @@ MVP 暂不包含：
 - Resend
 - Nodemailer
 - Vercel Cron
+- shadcn/ui 风格的本地 UI components
 
 ## Fork 后部署
 
@@ -240,6 +241,32 @@ curl http://localhost:3000/api/runs/<runId>
 ```
 
 本地建议设置 `LLM_PROVIDER=mock` 和 `DIGEST_DRY_RUN=true`。这样可以验证完整 route 和数据流，但不会真实调用 Claude/千问，也不会真实发送邮件。
+
+### 首页 AI Intelligence Terminal
+
+启动本地服务后，打开：
+
+```txt
+http://localhost:3000
+```
+
+首页是一个个人 AI 情报终端，分为：
+
+- `AI Pulse Strip`：展示当前 run 状态、信号数量、LLM token、耗时和通知状态。
+- `Run Radar`：展示最近 run 列表，包括状态、触发方式、创建时间、摘要和 delivery。
+- `Intelligence Feed`：展示本次 LLM 生成的文章和 GitHub 项目摘要，包括 `summary`、`whyItMatters` 和 `howItWorks`。
+- `System Monitor`：展示 timeline、errors 和 metadata，用于理解日报任务如何执行。
+- 点击 `刷新` 可以重新读取 `/api/runs` 和当前 run 的详情。
+
+当前首页使用 `src/components/dashboard/*` 组织业务组件，并使用本地 `src/components/ui/*` 作为 shadcn/ui 风格的基础组件层。后续如果正式接入 Tailwind/shadcn CLI，可以继续沿用这层组件边界。
+
+### Token 用量
+
+`LLM_PROVIDER=litellm` 时，项目会读取 OpenAI-compatible response 中的 `usage.prompt_tokens`、`usage.completion_tokens` 和 `usage.total_tokens`。
+
+`LLM_PROVIDER=anthropic` 时，项目会读取 Anthropic message usage 中的 input/output tokens，并计算 total tokens。
+
+如果 provider 没有返回 usage，首页会显示 `未记录`，不影响日报生成和邮件发送。
 
 ### Run history 限制
 

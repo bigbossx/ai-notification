@@ -42,6 +42,11 @@ describe("LiteLlmProvider", () => {
               },
             },
           ],
+          usage: {
+            prompt_tokens: 321,
+            completion_tokens: 123,
+            total_tokens: 444,
+          },
         }),
         { status: 200 },
       ),
@@ -56,6 +61,11 @@ describe("LiteLlmProvider", () => {
     const summary = await provider.summarizeDailyDigest(selectedItems);
 
     expect(summary.title).toBe("AI Daily Digest");
+    expect(summary.usage).toEqual({
+      inputTokens: 321,
+      outputTokens: 123,
+      totalTokens: 444,
+    });
     expect(fetchImpl).toHaveBeenCalledWith(
       "https://llm.example.com/v1/chat/completions",
       expect.objectContaining({

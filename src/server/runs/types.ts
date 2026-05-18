@@ -1,3 +1,5 @@
+import type { DailyDigestSummary, LlmUsage } from "@/src/server/llm/types";
+
 export type RunStatus =
   | "accepted"
   | "running"
@@ -26,6 +28,8 @@ export type RunSummary = {
   selectedArticles: number;
   selectedRepositories: number;
   notificationStatus: "sent" | "failed" | "unsupported" | "dry_run" | "none";
+  digest?: DailyDigestSummary;
+  llmUsage?: LlmUsage;
 };
 
 export type RunRecord = {

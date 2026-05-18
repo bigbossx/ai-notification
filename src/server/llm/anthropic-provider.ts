@@ -39,7 +39,14 @@ export class AnthropicProvider implements LlmProvider {
       .join("\n")
       .trim();
 
-    return parseDigestSummaryJson(text, "Anthropic");
+    return {
+      ...parseDigestSummaryJson(text, "Anthropic"),
+      usage: {
+        inputTokens: message.usage.input_tokens,
+        outputTokens: message.usage.output_tokens,
+        totalTokens: message.usage.input_tokens + message.usage.output_tokens,
+      },
+    };
   }
 }
 
