@@ -19,12 +19,15 @@ MVP 已实现：
 - SMTP 邮件发送。
 - Slack 和 WeChat notifier 的架构预留。
 - 集中式环境变量配置。
+- 异步 cron 接收：接口快速返回 `accepted`，后台继续处理。
+- 内存版 run history API：为后续首页历史记录和数据库存储预留边界。
 
 MVP 暂不包含：
 
 - Web dashboard。
 - 用户账号系统。
 - 数据库或历史日报归档。
+- 持久化运行日志。当前 run history 存在内存中，部署重启或多实例切换后会丢失。
 - 真实 Slack 推送。
 - 真实 WeChat 推送。
 - 秒级准点发送保证。Vercel Hobby Cron 可能会有延迟。
@@ -208,7 +211,44 @@ pnpm dev
 curl -H "Authorization: Bearer local-secret" http://localhost:3000/api/cron/daily-digest
 ```
 
-本地建议设置 `LLM_PROVIDER=mock` 和 `DIGEST_DRY_RUN=true`。这样可以验证完整 route 和数据流，但不会真实调用 Claude 或发送邮件。
+接口会先返回 `202 Accepted`：
+
+```json
+{
+  "ok": true,
+  "status": "accepted",
+  "runId": "run_20260518_xxxxxxxx",
+  "runKey": "daily-digest:2026-05-18",
+  "duplicate": false,
+  "message": "Daily digest job accepted. Processing will continue in the background.",
+  "links": {
+    "run": "/api/runs/run_20260518_xxxxxxxx"
+  }
+}
+```
+
+后台任务完成后，可以查询最近 runs：
+
+```bash
+curl http://localhost:3000/api/runs
+```
+
+也可以查询单次 run 详情和事件：
+
+```bash
+curl http://localhost:3000/api/runs/<runId>
+```
+
+本地建议设置 `LLM_PROVIDER=mock` 和 `DIGEST_DRY_RUN=true`。这样可以验证完整 route 和数据流，但不会真实调用 Claude/千问，也不会真实发送邮件。
+
+### Run history 限制
+
+当前 run history 使用 `InMemoryRunStore`：
+
+- 适合本地调试和 MVP 阶段查看任务状态。
+- 数据只存在当前 Node.js 进程内。
+- Vercel 函数冷启动、部署重启、多实例切换后，历史记录可能丢失。
+- 后续接数据库时，会用 `PostgresRunStore` 或类似实现替换当前 store，`RunStore` 接口和 workflow 事件不用重写。
 
 ## 测试和构建
 
