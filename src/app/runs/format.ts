@@ -101,3 +101,14 @@ export function formatLlmUsage(run: RunRecord): string {
 
   return `input ${input} · output ${output}${total}`;
 }
+
+export function formatSignalCount(run: RunRecord): string {
+  const articles = run.summary?.selectedArticles ?? 0;
+  const repositories = run.summary?.selectedRepositories ?? 0;
+
+  return `${articles + repositories} signals`;
+}
+
+export function formatNotificationStatus(run: RunRecord): string {
+  return run.summary?.notificationStatus ?? "none";
+}

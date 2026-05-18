@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   formatDuration,
   formatLlmUsage,
+  formatNotificationStatus,
   formatRunSummary,
+  formatSignalCount,
   formatTokenCount,
   getRunStatusLabel,
   getRunStatusTone,
@@ -44,6 +46,8 @@ describe("run dashboard format helpers", () => {
     };
 
     expect(formatRunSummary(run)).toBe("3 articles · 3 repos · sent");
+    expect(formatSignalCount(run)).toBe("6 signals");
+    expect(formatNotificationStatus(run)).toBe("sent");
     expect(formatTokenCount(1200)).toBe("1,200");
     expect(formatLlmUsage(run)).toBe("input 1,200 · output 450 · total 1,650");
   });
